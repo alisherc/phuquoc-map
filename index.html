@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Карта Фукуока</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<style>
+:root {
+  --bg: #f4f5f2; --panel: #ffffff; --ink: #17211f; --muted: #5f6b68; --line: #e1e4de; --soft: #eef0eb;
+  --accent: #0d6b62; --accent-ink: #ffffff;
+  --want: #1a7f4b; --want-bg: #e3f3ea;
+  --hotel: #1c2b3a; --hotel-ink: #ffffff;
+  --good: #1a7f4b; --good-bg: #e3f3ea; --ok: #9a6700; --ok-bg: #fbf0d2; --bad: #b3261e; --bad-bg: #fbe6e3;
+  --shadow: 0 1px 2px rgba(20,30,28,.06), 0 4px 14px rgba(20,30,28,.06);
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #101614; --panel: #18201e; --ink: #e8eeec; --muted: #9aa8a4; --line: #2a3532; --soft: #1f2927;
+  --accent: #4fc4b6; --accent-ink: #06231f;
+  --want: #6fd39a; --want-bg: #173426;
+  --hotel: #f2f4f3; --hotel-ink: #14201d;
+  --good: #6fd39a; --good-bg: #173426; --ok: #f0c35a; --ok-bg: #3a2f10; --bad: #ff8f86; --bad-bg: #3d1a17;
+  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 4px 14px rgba(0,0,0,.3); color-scheme: dark; } }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 400 15px/1.5 var(--font); -webkit-text-size-adjust: 100%; }
+button { font: inherit; color: inherit; }
+.app { display: grid; grid-template-columns: minmax(0, 1fr) 460px; height: 100dvh; }
+#map { height: 100%; min-height: 0; background: #dfe9ea; z-index: 0; }
+.side { display: flex; flex-direction: column; min-height: 0; background: var(--bg); border-left: 1px solid var(--line); }
+.head { padding: 16px 18px 0; }
+h1 { font-size: 20px; line-height: 1.2; font-weight: 700; margin: 0 0 2px; letter-spacing: -.01em; }
+.sub { color: var(--muted); font-size: 13px; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--soft); padding: 4px; border-radius: 12px; margin: 14px 0 0; }
+.tabs button { border: 0; background: none; border-radius: 9px; padding: 9px 10px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 18px 0; }
+.chip { border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 500; cursor: pointer; font-variant-numeric: tabular-nums; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.scroll { flex: 1 1 auto; overflow-y: auto; padding: 12px 18px 28px; -webkit-overflow-scrolling: touch; }
+.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.card.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.card.drop .cname { text-decoration: line-through; color: var(--muted); }
+.chead { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; background: none; border: 0; text-align: left; cursor: pointer; }
+.badge { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; border: 2px solid var(--ink); background: var(--panel); font-variant-numeric: tabular-nums; }
+.card.want .badge { background: var(--want); border-color: var(--want); color: var(--panel); }
+.card.drop .badge { border-style: dashed; border-color: var(--muted); color: var(--muted); }
+.badge.h { border-radius: 8px; background: var(--hotel); border-color: var(--hotel); color: var(--hotel-ink); }
+.card.want .badge.h { background: var(--want); border-color: var(--want); color: var(--panel); }
+.cmain { flex: 1 1 auto; min-width: 0; }
+.cname { font-weight: 600; line-height: 1.3; }
+.cmeta { color: var(--muted); font-size: 13px; margin-top: 1px; }
+.verdict { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+.verdict.good { background: var(--good-bg); color: var(--good); }
+.verdict.ok { background: var(--ok-bg); color: var(--ok); }
+.verdict.bad { background: var(--bad-bg); color: var(--bad); }
+.cprice { flex: 0 0 auto; font-weight: 600; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.took { flex: 0 0 auto; font-size: 12px; font-weight: 600; color: var(--want); background: var(--want-bg); padding: 2px 8px; border-radius: 999px; }
+.cbody { padding: 2px 14px 16px; display: flex; flex-direction: column; gap: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+.lead { margin: 0; font-size: 15px; }
+.scores { display: grid; gap: 6px; }
+.score { display: grid; grid-template-columns: 72px auto; gap: 2px 10px; align-items: baseline; }
+.score b { font-variant-numeric: tabular-nums; }
+.score span { grid-column: 2; color: var(--muted); font-size: 13px; }
+.score i { font-style: normal; color: var(--muted); font-size: 13px; grid-row: span 2; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+h3 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 6px; font-weight: 700; }
+h3.p { color: var(--good); } h3.m { color: var(--bad); } h3.n { color: var(--muted); }
+.pm { margin: 0; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 14px; }
+.pm li { padding-left: 18px; position: relative; }
+.pm li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; }
+.pm.p li::before { background: var(--good); } .pm.m li::before { background: var(--bad); }
+.note { background: var(--soft); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; margin: 0; }
+.note.w { background: var(--ok-bg); color: var(--ok); }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 16px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.btn.take { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.take[aria-pressed="true"] { background: var(--want); border-color: var(--want); color: var(--panel); }
+.acts a { color: var(--accent); font-size: 13.5px; font-weight: 500; text-decoration: none; }
+.acts a:hover { text-decoration: underline; }
+.orig { color: var(--muted); font-size: 13px; }
+.empty { color: var(--muted); padding: 20px 4px; }
+.foot { color: var(--muted); font-size: 12.5px; margin: 18px 0 0; }
+.rank { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* маркеры */
+.pin { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid #17211f; color: #17211f; display: grid; place-items: center; font: 700 12px/1 var(--font); box-shadow: 0 1px 4px rgba(0,0,0,.3); font-variant-numeric: tabular-nums; }
+.pin.want { background: #1a7f4b; border-color: #fff; color: #fff; }
+.pin.drop { background: #f1f1f1; border-style: dashed; border-color: #8a9491; color: #8a9491; }
+.pin.sel, .hpin.sel { outline: 3px solid #0d6b62; outline-offset: 2px; }
+.hpin { height: 30px; width: max-content; min-width: 30px; padding: 0 8px; border-radius: 9px; background: #1c2b3a; color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; gap: 5px; font: 700 13px/1 var(--font); box-shadow: 0 2px 6px rgba(0,0,0,.35); white-space: nowrap; }
+.hpin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9aa8a4; }
+.hpin.good::before { background: #4ad68a; } .hpin.ok::before { background: #f0c35a; } .hpin.bad::before { background: #ff7a70; }
+.hpin.want { background: #1a7f4b; }
+.pcl { height: 26px; width: 34px; border-radius: 13px; background: #eef0eb; border: 2px dashed #5f6b68; color: #3c4744; display: grid; place-items: center; font: 700 12px/1 var(--font); box-shadow: 0 1px 4px rgba(0,0,0,.3); white-space: nowrap; }
+.leaflet-container { font-family: var(--font); }
+.leaflet-div-icon { background: none; border: 0; }
+.zonebar { position: absolute; top: 10px; left: 54px; z-index: 500; display: flex; gap: 6px; flex-wrap: wrap; }
+.zonebar button { border: 0; background: #fff; color: #17211f; border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 5px rgba(0,0,0,.3); }
+.mapwrap { position: relative; min-height: 0; }
+
+@media (max-width: 860px) {
+  html, body { height: auto; }
+  .app { display: block; height: auto; }
+  .mapwrap { position: sticky; top: 0; height: 46dvh; z-index: 5; box-shadow: 0 2px 10px rgba(0,0,0,.15); }
+  .side { border-left: 0; }
+  .scroll { overflow: visible; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); padding-bottom: 40px; }
+  .head, .tools { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+  .card { scroll-margin-top: calc(46dvh + 10px); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="zonebar" id="zones"></div>
+  </div>
+  <div class="side">
+    <div class="head">
+      <h1>Фукуок: отели и места</h1>
+      <div class="sub" id="sub"></div>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-h" aria-selected="true">Отели · 6</button>
+        <button type="button" role="tab" id="tab-p" aria-selected="false">Места · 25</button>
+      </div>
+    </div>
+    <div class="tools" id="tools"></div>
+    <div class="scroll" id="scroll">
+      <div id="intro"></div>
+      <ul class="list" id="list"></ul>
+      <p class="foot" id="foot"></p>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+(function () {
+  var ZONES = { n: "Север", c: "Центр", s: "Юг" };
+  var ITEMS = [
+    { id: "cable", z: "s", lat: 10.0285, lon: 104.0090, name: "Канатная дорога на Хон Том", orig: "Cáp treo Hòn Thơm, Sun World Hon Thom",
+      time: "6–8 часов вместе с аквапарком", price: "850 000 донгов (около 33 $), дети ростом 1–1,4 м 700 000", hours: "09:30–17:00. В другом источнике 08:30–17:30 с перерывом 12:00–13:30",
+      txt: "Почти 8 км над морем, виды хвалят в отзывах. В билет входят дорога туда и обратно, аквапарк Aquatopia и деревня Exotica. Обратно надо успеть до закрытия дороги." },
+    { id: "aquatopia", z: "s", lat: 9.9559, lon: 104.0157, name: "Аквапарк Aquatopia на Хон Том", orig: "Aquatopia Water Park",
+      time: "3–4 часа", price: "входит в билет канатной дороги, отдельного билета нет", hours: "примерно 09:45–16:45",
+      txt: "Находится на острове Хон Том, попасть можно только по канатной дороге. Берётся одним днём вместе с ней." },
+    { id: "sunset", z: "s", lat: 10.0283, lon: 104.0042, name: "Sunset Town и Мост поцелуев", orig: "Sunset Town, Cầu Hôn (Kiss Bridge)",
+      time: "2–4 часа", price: "прогулка по городку бесплатная", hours: "лучше приходить к закату",
+      txt: "Городок в средиземноморском стиле у нижней станции канатной дороги. Удобно совместить с дорогой и вечерним шоу.", mine: "За вход на сам мост могут брать отдельную плату. Это по памяти, в найденных источниках цены не было." },
+    { id: "kiss", z: "s", lat: 10.0262, lon: 104.0052, name: "Шоу Kiss of the Sea", orig: "Kiss of the Sea, Sunset Town",
+      time: "около 30 минут, вечер", price: "около 1 000 000 донгов (38 $), источники расходятся", hours: "21:00, ежедневно кроме вторника. Один источник пишет 20:30",
+      txt: "Вечернее мультимедийное шоу на берегу в Sunset Town. Там же идёт второе шоу, Symphony of the Sea." },
+    { id: "sao", z: "s", lat: 10.0525, lon: 104.0352, name: "Пляж Сао", orig: "Bãi Sao",
+      time: "полдня", price: "вход свободный", hours: "днём",
+      txt: "Белый песок, его чаще всего называют самым красивым пляжем острова. Стоит на восточном берегу, в декабре там бывают ветер и волны, гиды советуют ехать в тихий день." },
+    { id: "khem", z: "s", lat: 10.0358, lon: 104.0306, name: "Пляж Кем", orig: "Bãi Khem (Bãi Kem)",
+      time: "полдня", price: "не найдено", hours: "днём",
+      txt: "Второй пляж с белым песком на юге, рядом с Сао.", mine: "Значительная часть берега принадлежит отелям, свободный доступ может быть ограничен. Это по памяти, без проверки." },
+    { id: "prison", z: "s", lat: 10.0435, lon: 104.0188, name: "Кокосовая тюрьма", orig: "Nhà tù Phú Quốc (Phu Quoc Prison)",
+      time: "около 1 часа", price: "бесплатно", hours: "07:00–17:00, в середине дня перерыв примерно с 11:30 до 13:30",
+      txt: "Музей на месте тюрьмы времён войны. В отзывах туристов его хвалят. По дороге к Сао и канатной дороге." },
+    { id: "hoquoc", z: "s", lat: 10.1092, lon: 104.0275, name: "Пагода Хо Куок", orig: "Chùa Hộ Quốc (Thiền viện Trúc Lâm Hộ Quốc)",
+      time: "около 1 часа", price: "бесплатно", hours: "06:00–18:00",
+      txt: "Буддийский монастырь на склоне над морем, вид на восточный берег. Нужна одежда, закрывающая плечи и колени." },
+    { id: "islands", z: "s", lat: 9.9120, lon: 104.0149, name: "Тур по островам Ан Тхой со снорклингом", orig: "Hòn Gầm Ghì, Hòn Mây Rút, 4 islands tour",
+      time: "весь день", price: "20–30 $ с обедом, фруктами и масками", hours: "выезд утром из порта Ан Тхой",
+      txt: "Лодка с 3–4 остановками у островов Хон Гам Ги и Хон Май Рут. В отзывах предупреждают, что снорклинг слабее, чем в Египте." },
+    { id: "dive", z: "s", lat: 9.9114, lon: 103.9896, name: "Дайвинг у островов Ан Тхой", orig: "Vietnam Active, Flipper Diving Club, Rainbow Divers",
+      time: "весь день", price: "2 погружения с сертификатом 90–100 $, пробное погружение около 105 $", hours: "выезд утром, трансфер из отеля",
+      txt: "Три дайв-центра с англоговорящими инструкторами. В цену у Vietnam Active входят снаряжение, обед и трансфер. Ныряют обычно на юге, у островов Ан Тхой." },
+
+    { id: "market", z: "c", lat: 10.2163, lon: 103.9597, name: "Ночной рынок Фукуока", orig: "Chợ đêm Phú Quốc, Dương Đông",
+      time: "1–2 часа, вечер", price: "вход свободный", hours: "вечером",
+      txt: "Морепродукты и уличная еда в центре Дуонг Донга. В отзывах советуют не брать такси у выхода, там завышают цену.", mine: "Часы работы примерно 17:00–23:00. Это по памяти." },
+    { id: "dinhcau", z: "c", lat: 10.2172, lon: 103.9564, name: "Храм Динь Кау", orig: "Dinh Cậu",
+      time: "30 минут", price: "бесплатно", hours: "к закату",
+      txt: "Маленький храм на скале у входа в гавань, в пяти минутах от ночного рынка.", mine: "Добавлено по памяти, в найденных источниках подробностей не было." },
+    { id: "squid", z: "c", lat: 10.2125, lon: 103.9545, name: "Ночная рыбалка на кальмаров", orig: "Night squid fishing, Dương Đông",
+      time: "3–4 часа, вечер", price: "не найдено", hours: "выход на закате",
+      txt: "Лодки выходят вечером из гавани Дуонг Донга, улов готовят на борту.", mine: "Поиск подтвердил только то, что такая рыбалка есть. Место выхода и длительность указаны по памяти." },
+    { id: "sanato", z: "c", lat: 10.1540, lon: 103.9780, name: "Sunset Sanato Beach Club", orig: "Sunset Sanato Beach Club",
+      time: "2–3 часа", price: "вход около 100 000 донгов (4 $)", hours: "с 09:00 до 21:00, в другом источнике до 23:00",
+      txt: "Пляжный клуб на западном берегу. Сюда едут на закат." },
+    { id: "longbeach", z: "c", lat: 10.1361, lon: 103.9764, name: "Лонг Бич", orig: "Bãi Trường (Long Beach)",
+      time: "сколько угодно", price: "вход свободный", hours: "закат около 17:30",
+      txt: "Длинный западный пляж. В декабре море здесь обычно спокойное, закаты над водой называют одними из лучших во Вьетнаме." },
+    { id: "onglang", z: "c", lat: 10.2574, lon: 103.9367, name: "Пляж Онг Ланг", orig: "Bãi Ông Lang",
+      time: "полдня", price: "вход свободный", hours: "днём",
+      txt: "Тихий пляж в 7 км севернее Дуонг Донга, меньше людей, чем на Лонг Бич. В декабре море спокойное." },
+    { id: "hamninh", z: "c", lat: 10.1800, lon: 104.0467, name: "Рыбацкая деревня Хам Нинь", orig: "Làng chài Hàm Ninh",
+      time: "1–2 часа", price: "вход свободный", hours: "утром, на рассвете",
+      txt: "Деревня на восточном берегу с рынком и ресторанами на сваях. Сюда едут за крабами и за рассветом." },
+    { id: "suoitranh", z: "c", lat: 10.1838, lon: 104.0153, name: "Водопад Суой Чань", orig: "Suối Tranh",
+      time: "1–2 часа", price: "не найдено", hours: "днём",
+      txt: "Подъём к водопаду через джунгли в отзывах хвалят.", mine: "В сухой сезон, то есть в декабре, воды обычно мало. Это по памяти." },
+    { id: "pepper", z: "c", lat: 10.2734, lon: 103.9651, name: "Перцовые сады Кху Тыонг", orig: "Vườn tiêu Khu Tượng",
+      time: "30–40 минут", price: "не найдено", hours: "днём",
+      txt: "Плантации чёрного перца, который остров продаёт как свой главный сувенир. Обычно заезжают по пути на север.", mine: "Конкретное место добавлено по памяти. Отзывы хвалят «перечную плантацию» без названия." },
+    { id: "khaihoan", z: "c", lat: 10.2199, lon: 103.9715, name: "Фабрика рыбного соуса Khải Hoàn", orig: "Nước mắm Khải Hoàn",
+      time: "30 минут", price: "не найдено", hours: "днём",
+      txt: "Производство рыбного соуса в Дуонг Донге с огромными деревянными бочками.", mine: "Добавлено по памяти. Рыбный соус часто запрещают провозить в самолёте, это стоит уточнить у авиакомпании." },
+    { id: "ngochien", z: "c", lat: 10.1701, lon: 103.9702, name: "Жемчужная ферма Ngọc Hiền", orig: "Ngọc Hiền Pearl",
+      time: "30–40 минут", price: "вход свободный, это магазин с показом", hours: "днём",
+      txt: "Показывают, как достают жемчуг из раковин, и продают украшения.", mine: "Добавлено по памяти, в найденных источниках подробностей не было." },
+
+    { id: "vinwonders", z: "n", lat: 10.3384, lon: 103.8547, name: "VinWonders", orig: "VinWonders Phú Quốc",
+      time: "весь день", price: "950 000–1 050 000 донгов (37–41 $), источники расходятся", hours: "09:00–19:30",
+      txt: "Тематический парк с аттракционами, аквапарком и океанариумом. Единственный парк, где можно остаться на вечернее шоу." },
+    { id: "safari", z: "n", lat: 10.3394, lon: 103.8950, name: "Vinpearl Safari", orig: "Vinpearl Safari Phú Quốc",
+      time: "4–5 часов", price: "вместе с VinWonders на 2 дня 1 700 000 донгов (около 65 $). Отдельная цена не найдена", hours: "не найдено",
+      txt: "Зоопарк с открытой зоной, по которой возят на автобусе. Жирафы, лемуры." },
+    { id: "grandworld", z: "n", lat: 10.3249, lon: 103.8581, name: "Grand World, «Венеция»", orig: "Grand World Phú Quốc",
+      time: "2–3 часа, вечер", price: "вход бесплатный", hours: "шоу идут вечером",
+      txt: "Квартал с каналами, гондолами и вечерними шоу в двух шагах от VinWonders. Удобно зайти после парка или сафари." },
+    { id: "rachvem", z: "n", lat: 10.3674, lon: 103.9360, name: "Пляж морских звёзд Рач Вем", orig: "Rạch Vẹm (Starfish Beach)",
+      time: "2–3 часа", price: "не найдено", hours: "днём",
+      txt: "Мелководье на северном берегу, где на дне лежат морские звёзды. Дорога туда грунтовая." }
+  ];
+
+  ITEMS.forEach(function (it, i) { it.n = i + 1; });
+  var HOTELS = [
+    { id: "h-cpw", k: "A", lat: 10.11505, lon: 103.98261, v: "good", vt: "Лучший из шести",
+      name: "Coast Pearl Waterfront", area: "Дуонг То, комплекс Marina Waterfront", price: "137 000 ₸",
+      sum: "Новый отель в 200 м от пляжа. На двух сайтах 61 отзыв, из них два плохих. Самый дешёвый и с лучшими оценками.",
+      scores: [["Booking", "9,3 из 10", "22 отзыва"], ["Google", "5,0 из 5", "39 отзывов: 38 пятёрок, одна четвёрка"]],
+      facts: [["Завтрак", "в тарифе Booking нет. В двух отзывах гости пишут про «шведский стол», условия стоит уточнить у отеля"], ["Отмена", "бесплатно до 18:00 12 декабря, оплата на месте"], ["Пляж", "Лонг Бич, 200 м, 2–3 минуты пешком"], ["Бассейн", "общий на весь комплекс, рядом со зданием. Полотенца дают на ресепшене"], ["Номер", "делюкс 25 м², вид на город"]],
+      plus: ["Отель построен недавно: в отзывах постоянно «всё новое, чисто, свежо»", "Персонал и управляющий на связи круглосуточно, приносят воду, дают зонт", "Тихо. Рядом кафе, прачечная, прокат байков, маленький ночной рынок", "Напротив автобусная станция: недорогой автобус на север острова, остановка маршрута 19", "В здании спа, работает до полуночи"],
+      minus: ["Booking, 20 ноября 2026, оценка 5: три дня не было горячей воды, вода из душа заливает всю ванную, район назван «городом-призраком, далеко от всего»", "Booking, 29 ноября 2026, оценка 6: муравьи в номере, шум генератора прямо над номером", "Уборка и смена постели не каждый день: в отзывах называют раз в 2–3 дня", "Своего бассейна нет", "Вокруг только комплекс Marina. До центра Дуонг Донга и ночного рынка 11 км"],
+      doubt: "Почти все оценки 9–10, а отелю меньше года. При такой выборке нельзя отличить честный результат от подправленного: два плохих отзыва выглядят настоящими, остальные проверить нечем.",
+      booking: "https://www.booking.com/hotel/vn/coast-pearl-bim.ru.html", gq: "Coast Pearl Waterfront Phu Quoc" },
+    { id: "h-melody", k: "C", lat: 10.11656, lon: 103.98426, v: "ok", vt: "Запасной вариант",
+      name: "Sea Melody Hotel", area: "Дуонг То, комплекс Marina Waterfront", price: "168 000 ₸",
+      sum: "Маленький новый отель с русскоязычными хозяевами в том же комплексе. Хвалят все, но отзывов всего десять на трёх сайтах.",
+      scores: [["Booking", "9,3 из 10", "3 отзыва"], ["Google", "5,0 из 5", "5 отзывов"], ["Agoda", "9,8 из 10", "2 отзыва"]],
+      facts: [["Завтрак", "в тарифе нет"], ["Отмена", "штраф в размере первой ночи. Оплата на месте"], ["Пляж", "Лонг Бич, 400 м, 5 минут пешком"], ["Бассейн", "общий на комплекс"], ["Номер", "двухместный с балконом"]],
+      plus: ["Хозяева Алина и Иван говорят по-русски, встречают, помогают с такси и советами по острову", "Всё новое: кондиционер, холодильник, чайник, мягкие полотенца", "Заселили рано утром без доплаты", "Дали фумигатор, по просьбе заменили бельё на хлопковое", "Рядом рынок морепродуктов и магазины"],
+      minus: ["Booking, 7 декабря 2026, оценка 8: много комаров у лестницы и на территории вечером, гостей покусали", "Постельное бельё по умолчанию из синтетики", "На ресепшене может никого не быть, заселяют по звонку в WhatsApp", "Бронь без бесплатной отмены", "На 31 000 ₸ дороже соседнего Coast Pearl Waterfront"],
+      doubt: "Десять отзывов не показывают, как отель ведёт себя при проблемах. Плохих отзывов пока нет вообще.",
+      booking: "https://www.booking.com/hotel/vn/sea-melody.ru.html", gq: "Sea Melody Hotel Phu Quoc" },
+    { id: "h-cpa", k: "F", lat: 10.07469, lon: 103.99529, v: "ok", vt: "Хороший, но далеко от всего",
+      name: "Coast Pearl Hotel (Ан Тхой)", area: "Ан Тхой, квартал Ice Jungle", price: "202 000 ₸",
+      sum: "Новый чистый отель с завтраком и сильным персоналом. Стоит в пустом квартале: до пляжа и еды нужно ехать.",
+      scores: [["Booking", "9,2 из 10", "25 отзывов"], ["Google", "4,8 из 5", "32 отзыва: 29 пятёрок, одна единица"]],
+      facts: [["Завтрак", "включён. В высокий сезон «шведский стол», в низкий одно вьетнамское блюдо"], ["Отмена", "бесплатно до 18:00 12 декабря, оплата на месте"], ["Пляж", "пешком не дойти, отель возит на электромобиле"], ["Бассейн", "общественный, на соседней улице, около 200 м"], ["Номер", "30 м² с террасой, вид на город"]],
+      plus: ["Персонал хвалят почти в каждом отзыве: возят в Sunset Town и в порт, дают байк", "Номера новые, просторные, чистые, уборка регулярная", "Завтрак хвалят гости в ноябре и декабре 2026: омлеты, блины, мясо, морепродукты", "Тихо ночью", "Середина между югом и центром: 6 км до Sunset Town"],
+      minus: ["Район пустой: «город-призрак», мало кафе и магазинов, это повторяют четыре отзыва", "Booking, 3 декабря 2026, оценка 1: завтрак в другом здании, едят за пластиковыми столами на тротуаре, рядом бродячие собаки, пляж «огромная свалка»", "Google, 3 месяца назад, оценка 1: персонал включал музыку с 7 утра и шумел до ночи", "Дорога к отелю плохая", "В номере нет сейфа", "Самый дорогой из шести"],
+      doubt: "У тебя цена 202 000 ₸, без входа в аккаунт Booking показывает 281 000 ₸. Включён ли завтрак в твой тариф, я не видел.",
+      booking: "https://www.booking.com/hotel/vn/coast-pearl-beach.ru.html", gq: "Coast Pearl Hotel Ice Jungle Phu Quoc" },
+    { id: "h-tanya", k: "B", lat: 10.11619, lon: 103.98296, v: "bad", vt: "Не советую",
+      name: "Tanya Phu Quoc Hotel", area: "Дуонг То, комплекс Marina Waterfront", price: "139 000 ₸",
+      sum: "Тот же комплекс и тот же пляж, что у Coast Pearl Waterfront, за те же деньги. Но с уборкой здесь плохо, и оценки падают второй год.",
+      scores: [["Booking", "7,3 из 10", "106 отзывов. Средняя за 2024 год 9,0, за 2026 год 6,8"], ["Google", "4,1 из 5", "42 отзыва, из них 9 на 1–2 звезды. В Google отель называется Tanya Boutique Hotel"]],
+      facts: [["Завтрак", "нет"], ["Отмена", "бесплатно до 18:00 12 декабря, оплата на месте"], ["Пляж", "Лонг Бич, 300 м"], ["Бассейн", "общий на комплекс, его хвалят в 26 отзывах"], ["Номер", "20–23 м² с балконом"]],
+      plus: ["Близко к морю, пляж называют одним из лучших на острове", "Балконы, широкая кровать, холодильник, чайник", "Внизу магазин и кафе, есть общая кухня и прачечная", "Отзыв за декабрь 2026 на 10: чисто, хозяйка разрешила поздний выезд"],
+      minus: ["Уборка и чистота: 16 жалоб из 67 прочитанных отзывов. «Полы за 10 дней не вымыли ни разу», постель не меняли неделю, за полотенца «приходилось биться»", "Запах канализации: 4 жалобы. В январе 2026 группа из 7 человек пишет, что пахло во всех четырёх номерах", "Два гостя (март 2026 на Booking и отзыв в Google) приехали с подтверждённой бронью и не получили номер", "Тонкие стены: «слышно, как соседи шуршат одеялом»", "Ресепшена нет, заселяет продавец магазина", "Отдельные жалобы: три дня без горячей воды, протекающий душ, шум ремонта в феврале 2026"],
+      doubt: "Свежие отзывы за ноябрь–декабрь 2026 хорошие. Возможно, сменилось управление, но двух отзывов мало, чтобы на это рассчитывать.",
+      booking: "https://www.booking.com/hotel/vn/tanya-phu-quoc.ru.html", gq: "Tanya Boutique Hotel Phu Quoc" },
+    { id: "h-sen", k: "D", lat: 10.21094, lon: 103.96183, v: "bad", vt: "Не советую",
+      name: "Sen Hotel Phu Quoc", area: "Дуонг Донг, центр, переулок у улицы Чан Хынг Дао", price: "144 000 ₸",
+      sum: "Лучшее расположение из шести: центр, пляж и ночной рынок пешком. Сам отель старый, а стандартный номер за эти деньги почти наверняка без окна на улицу.",
+      scores: [["Booking", "7,8 из 10", "655 отзывов"], ["Google", "3,8 из 5", "198 отзывов, из них 41 на одну звезду"]],
+      facts: [["Завтрак", "в тарифе нет"], ["Отмена", "бесплатно до 9 декабря"], ["Оплата", "в отзыве за ноябрь 2026 пишут, что принимают только наличные"], ["Пляж", "Лонг Бич, 300 м, 3–5 минут пешком"], ["Бассейн", "на крыше, размером примерно 1,5 на 1,5 метра"], ["Номер", "стандартный 18 м²"]],
+      plus: ["Расположение: пляж в 5 минутах, ночной рынок в 10, рядом кафе, массаж, магазины", "Остановка бесплатного автобуса 17 и 19, прокат байков напротив", "Хозяйку и персонал хвалят десятки гостей: вода, чай и кофе каждый день, помогают с сим-картой и стиркой", "Есть лифт", "Многие пишут, что убирают ежедневно"],
+      minus: ["Окна: в стандартных номерах окно выходит в коридор, на лестницу или в вентшахту. Об этом 8 отзывов на Booking и несколько в Google, в описании номера этого нет", "Грязь и пыль: 10 жалоб на Booking, в Google резче: «всё захаркано начиная с лифта», бельё и полотенца в пятнах, плесень в ванной", "Тонкие стены, через вентиляцию слышно соседний туалет", "В душе нет бортика, вода заливает пол ванной", "Мебель старая, номера тесные, фото на Booking сняты после давнего ремонта", "Отель в тёмном переулке на подъёме", "Отзыв в Google: хозяйка попросила отменить бронь Booking и платить напрямую. Отзыв на Booking за ноябрь 2025: не дали забронированный номер"],
+      doubt: "Оценки очень разные: половина гостей ставит 10 за цену и хозяйку, каждый пятый в Google ставит единицу. Похоже, всё зависит от того, какой номер достанется.",
+      booking: "https://www.booking.com/hotel/vn/sea-lotus-phu-quoc.ru.html", gq: "Sen Hotel Phu Quoc" },
+    { id: "h-apricot", k: "E", lat: 10.02898, lon: 104.00915, v: "bad", vt: "Не советую",
+      name: "The Apricot Service Apartment", area: "Ан Тхой, Sunset Town, Sungrand City Hillside", price: "187 000 ₸",
+      sum: "Апартаменты в 180 м от канатной дороги. Три подробных отзыва из разных источников описывают грязь, плесень и недоступный персонал.",
+      scores: [["Booking", "3,0 из 10", "1 отзыв"], ["Google", "4,4 из 5", "13 отзывов: 11 пятёрок и 2 единицы. В Google называется Apricot Hillside"], ["Agoda", "10 из 10", "1 отзыв"]],
+      facts: [["Завтрак", "нет, в студии мини-кухня"], ["Отмена", "не проверено"], ["Пляж", "первая линия"], ["Бассейн", "заявлен на крыше. Гость пишет, что он в другом здании"], ["Номер", "студия 30 м² с балконом. В самом дешёвом тарифе вид на город, а не на море и салют"]],
+      plus: ["До канатной дороги 180 м, до шоу Kiss of the Sea 350 м", "Из номеров с видом на море вечерние шоу и салют видно с балкона", "Оценка расположения 10 из 10", "Своя кухня и стиральная машина"],
+      minus: ["Booking, 16 ноября 2026, оценка 3: «очень грязно в номерах, уборка очень плохая»", "Google, 3 недели назад, оценка 1: плесень, сырость, номер не похож на фото, дверь балкона не закрывается, с балкона можно перейти к соседям", "Google, 4 дня назад, оценка 1: грязный номер, сломанная мебель, за день 10 звонков на горячую линию без результата", "Нет вывески, заселяют через охранника соседнего здания", "Пятёрки в Google короткие и однотипные, все оставлены примерно за одну неделю. Автор одного из плохих отзывов прямо пишет, что они накручены"],
+      doubt: "Всего 15 отзывов. Но все три содержательных отзыва плохие и описывают одно и то же.",
+      booking: "https://www.booking.com/hotel/vn/the-apricot-service-apartment-ocean-amp-firework-view.ru.html", gq: "Apricot Hillside Phu Quoc Sungrand City" }
+  ];
+
+  var REF = [["Аэропорт", 10.1698, 103.9931], ["Канатная дорога", 10.0285, 104.0090], ["Пляж Сао", 10.0525, 104.0352], ["Ночной рынок", 10.2163, 103.9597], ["VinWonders и сафари", 10.3384, 103.8547]];
+  function km(a, b, c, d) { var R = 6371, p = Math.PI / 180, x = (d - b) * p * Math.cos((a + c) / 2 * p), y = (c - a) * p; return R * Math.sqrt(x * x + y * y); }
+
+  var KEY = "phuquoc-picks", st = {};
+  try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+  function status(x) { var s = st[x.id]; return s === "want" || s === "drop" ? s : "none"; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  var tab = "h", filt = "all", sel = null;
+  var listEl = document.getElementById("list"), toolsEl = document.getElementById("tools"), introEl = document.getElementById("intro");
+
+  /* ---------- карта ---------- */
+  var map = L.map("map", { zoomControl: true, attributionControl: true }).setView([10.17, 103.98], 11);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+  }).addTo(map);
+  L.polyline([[10.0285, 104.0090], [9.9590, 104.0157]], { color: "#0d6b62", weight: 2, dashArray: "6 6" }).addTo(map);
+
+  var placeLayer = L.markerClusterGroup({ maxClusterRadius: 30, showCoverageOnHover: false, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 15,
+    iconCreateFunction: function (c) { return L.divIcon({ html: '<div class="pcl">×' + c.getChildCount() + "</div>", className: "", iconSize: [34, 26], iconAnchor: [17, 13] }); } });
+  var hotelLayer = L.markerClusterGroup({ maxClusterRadius: 34, showCoverageOnHover: false, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 16,
+    iconCreateFunction: function (c) {
+      var ks = c.getAllChildMarkers().map(function (m) { return m.options.hk; }).sort().join(" ");
+      return L.divIcon({ html: '<div class="hpin" style="transform:translate(-50%,-50%)">' + ks + "</div>", className: "", iconSize: [0, 0] });
+    } });
+  map.addLayer(placeLayer); map.addLayer(hotelLayer);
+  var marks = {};
+
+  function drawMarks() {
+    placeLayer.clearLayers(); hotelLayer.clearLayers(); marks = {};
+    ITEMS.forEach(function (it) {
+      var s = status(it);
+      if (s === "drop" && !(tab === "p" && filt === "drop")) return;
+      var m = L.marker([it.lat, it.lon], { title: it.name, keyboard: true,
+        icon: L.divIcon({ html: '<div class="pin' + (s !== "none" ? " " + s : "") + (sel === it.id ? " sel" : "") + '">' + it.n + "</div>", className: "", iconSize: [26, 26], iconAnchor: [13, 13] }) });
+      m.on("click", function () { pick(it.id, true); });
+      placeLayer.addLayer(m); marks[it.id] = m;
+    });
+    HOTELS.forEach(function (h) {
+      var s = status(h);
+      if (s === "drop") return;
+      var m = L.marker([h.lat, h.lon], { title: h.name, hk: h.k, zIndexOffset: 1000,
+        icon: L.divIcon({ html: '<div class="hpin ' + h.v + (s === "want" ? " want" : "") + (sel === h.id ? " sel" : "") + '" style="transform:translate(-50%,-50%)">' + h.k + "</div>", className: "", iconSize: [0, 0] }) });
+      m.on("click", function () { pick(h.id, true); });
+      hotelLayer.addLayer(m); marks[h.id] = m;
+    });
+  }
+
+  var zb = document.getElementById("zones");
+  [["all", "Весь остров"], ["n", "Север"], ["c", "Центр"], ["s", "Юг"]].forEach(function (z) {
+    var b = document.createElement("button"); b.type = "button"; b.textContent = z[1];
+    b.addEventListener("click", function () {
+      var pts = ITEMS.filter(function (it) { return z[0] === "all" || it.z === z[0]; }).map(function (it) { return [it.lat, it.lon]; });
+      map.fitBounds(L.latLngBounds(pts).pad(0.12));
+    });
+    zb.appendChild(b);
+  });
+
+  /* ---------- панель ---------- */
+  function count(s) { return ITEMS.filter(function (it) { return status(it) === s; }).length; }
+  function byId(id) { return ITEMS.concat(HOTELS).filter(function (x) { return x.id === id; })[0]; }
+  function isHotel(id) { return id && id.indexOf("h-") === 0; }
+
+  function hotelCard(h) {
+    var s = status(h), open = sel === h.id;
+    var li = document.createElement("li");
+    li.className = "card" + (s !== "none" ? " " + s : "") + (open ? " sel" : ""); li.id = "card-" + h.id;
+    var t = '<button type="button" class="chead" aria-expanded="' + open + '"><span class="badge h">' + h.k + '</span><span class="cmain"><span class="cname">' + esc(h.name) + '</span><div class="cmeta"><span class="verdict ' + h.v + '">' + esc(h.vt) + "</span>" + (s === "want" ? ' <span class="took">беру</span>' : "") + '</div></span><span class="cprice">' + esc(h.price) + "</span></button>";
+    if (open) {
+      var d = REF.map(function (r) { var k = km(h.lat, h.lon, r[1], r[2]); return "<dt>" + r[0] + "</dt><dd>" + (k < 1 ? Math.round(k * 10) * 100 + " м" : (k < 10 ? k.toFixed(1).replace(".", ",") : Math.round(k)) + " км") + "</dd>"; }).join("");
+      t += '<div class="cbody"><div class="orig">' + esc(h.area) + '</div><p class="lead">' + esc(h.sum) + "</p>" +
+        '<div><h3 class="n">Оценки</h3><div class="scores">' + h.scores.map(function (x) { return '<div class="score"><i>' + x[0] + "</i><b>" + x[1] + "</b><span>" + esc(x[2]) + "</span></div>"; }).join("") + "</div></div>" +
+        '<div><h3 class="p">Плюсы</h3><ul class="pm p">' + h.plus.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" +
+        '<div><h3 class="m">Минусы</h3><ul class="pm m">' + h.minus.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" +
+        '<p class="note w"><b>Что остаётся неясным.</b> ' + esc(h.doubt) + "</p>" +
+        '<div><h3 class="n">Условия</h3><dl class="facts"><dt>Цена</dt><dd>' + esc(h.price) + " за 8 ночей на двоих</dd>" + h.facts.map(function (f) { return "<dt>" + f[0] + "</dt><dd>" + esc(f[1]) + "</dd>"; }).join("") + "</dl></div>" +
+        '<div><h3 class="n">Расстояния по прямой</h3><dl class="facts">' + d + "</dl></div>" +
+        '<div class="acts">' + (s === "drop" ? '<button type="button" class="btn" data-act="none">Вернуть</button>'
+          : '<button type="button" class="btn take" data-act="' + (s === "want" ? "none" : "want") + '" aria-pressed="' + (s === "want") + '">' + (s === "want" ? "Беру ✓" : "Беру") + '</button><button type="button" class="btn" data-act="drop">Убрать</button>') +
+        '<a target="_blank" rel="noopener" href="' + h.booking + '">Booking</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(h.gq) + '">Google Карты</a></div></div>';
+    }
+    li.innerHTML = t; wire(li, h, open); return li;
+  }
+  function placeCard(it) {
+    var s = status(it), open = sel === it.id;
+    var li = document.createElement("li");
+    li.className = "card" + (s !== "none" ? " " + s : "") + (open ? " sel" : ""); li.id = "card-" + it.id;
+    var t = '<button type="button" class="chead" aria-expanded="' + open + '"><span class="badge">' + it.n + '</span><span class="cmain"><span class="cname">' + esc(it.name) + '</span><div class="cmeta">' + ZONES[it.z] + " · " + esc(it.time) + "</div></span>" + (s === "want" ? '<span class="took">беру</span>' : "") + "</button>";
+    if (open) {
+      t += '<div class="cbody"><div class="orig">' + esc(it.orig) + '</div><p class="lead">' + esc(it.txt) + "</p>" +
+        '<dl class="facts"><dt>Время</dt><dd>' + esc(it.time) + "</dd><dt>Цена</dt><dd>" + esc(it.price) + "</dd><dt>Когда</dt><dd>" + esc(it.hours) + "</dd></dl>" +
+        (it.mine ? '<p class="note w">' + esc(it.mine) + "</p>" : "") +
+        '<div class="acts">' + (s === "drop" ? '<button type="button" class="btn" data-act="none">Вернуть</button>'
+          : '<button type="button" class="btn take" data-act="' + (s === "want" ? "none" : "want") + '" aria-pressed="' + (s === "want") + '">' + (s === "want" ? "Беру ✓" : "Беру") + '</button><button type="button" class="btn" data-act="drop">Убрать</button>') +
+        '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.orig.split(",")[0] + " Phú Quốc") + '">Google Карты</a></div></div>';
+    }
+    li.innerHTML = t; wire(li, it, open); return li;
+  }
+  function wire(li, x, open) {
+    li.querySelector(".chead").addEventListener("click", function () { pick(open ? null : x.id, false); });
+    Array.prototype.forEach.call(li.querySelectorAll("[data-act]"), function (b) {
+      b.addEventListener("click", function () { if (b.dataset.act === "none") delete st[x.id]; else st[x.id] = b.dataset.act; save(); render(); });
+    });
+  }
+  function chip(label, on, pressed) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label;
+    b.setAttribute("aria-pressed", String(pressed)); b.addEventListener("click", on); return b;
+  }
+  function render() {
+    document.getElementById("tab-h").setAttribute("aria-selected", String(tab === "h"));
+    document.getElementById("tab-p").setAttribute("aria-selected", String(tab === "p"));
+    var want = count("want");
+    document.getElementById("sub").textContent = "Выбрано мест: " + want + " из 25";
+    toolsEl.textContent = ""; listEl.textContent = ""; introEl.textContent = "";
+    if (tab === "h") {
+      introEl.innerHTML = '<p class="rank">Отели идут от лучшего к худшему. Цены за 8 ночей на двоих в декабре, как в твоём списке.</p>';
+      HOTELS.forEach(function (h) { listEl.appendChild(hotelCard(h)); });
+      document.getElementById("foot").textContent = "Прочитано в декабре 2026 года: все отзывы с текстом на Booking (214 штук по шести отелям), отзывы в Google Картах (без входа в аккаунт Google показывает по 5 на отель в каждой сортировке), страницы Agoda. Trip.com и Яндекс Путешествия показывают те же отзывы Booking. TripAdvisor не открылся.";
+    } else {
+      [["all", "Все"], ["want", "Беру " + want], ["none", "Не решил " + count("none")], ["drop", "Убрано " + count("drop")]].forEach(function (f) {
+        toolsEl.appendChild(chip(f[1], function () { filt = f[0]; render(); }, filt === f[0]));
+      });
+      var rows = ITEMS.filter(function (it) { var s = status(it); return filt === "all" ? s !== "drop" : s === filt; });
+      if (!rows.length) { var e = document.createElement("li"); e.className = "empty"; e.textContent = filt === "want" ? "Пока ничего не выбрано." : filt === "drop" ? "Убранных мест нет." : "Таких мест нет."; listEl.appendChild(e); }
+      rows.forEach(function (it) { listEl.appendChild(placeCard(it)); });
+      document.getElementById("foot").textContent = "Цены и часы собраны из путеводителей в декабре 2026 года, источники местами расходятся. Жёлтая плашка означает сведения по памяти, без проверки поиском. Курс: около 26 000 донгов за доллар.";
+    }
+    drawMarks();
+  }
+  function pick(id, fromMap) {
+    sel = id;
+    if (id) {
+      tab = isHotel(id) ? "h" : "p";
+      var x = byId(id);
+      if (!isHotel(id)) { var s = status(x); if (!(filt === "all" ? s !== "drop" : s === filt)) filt = s === "drop" ? "drop" : "all"; }
+    }
+    render();
+    if (!id) return;
+    var c = document.getElementById("card-" + id);
+    if (c) c.scrollIntoView({ block: "start", behavior: "smooth" });
+    var m = marks[id], x2 = byId(id);
+    if (!fromMap && x2) map.flyTo([x2.lat, x2.lon], Math.max(map.getZoom(), isHotel(id) ? 15 : 13), { duration: 0.6 });
+  }
+  document.getElementById("tab-h").addEventListener("click", function () { tab = "h"; sel = null; render(); });
+  document.getElementById("tab-p").addEventListener("click", function () { tab = "p"; sel = null; render(); });
+
+  render();
+  map.fitBounds(L.latLngBounds(ITEMS.map(function (it) { return [it.lat, it.lon]; })).pad(0.08));
+  setTimeout(function () { map.invalidateSize(); }, 200);
+})();
+</script>
+</body>
+</html>
