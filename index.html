@@ -122,6 +122,8 @@ h3.p { color: var(--good); } h3.m { color: var(--bad); } h3.n { color: var(--mut
 .acts a:hover { text-decoration: underline; }
 .orig { color: var(--muted); font-size: 13px; }
 .empty { color: var(--muted); padding: 20px 4px; }
+.opt { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 12px; }
+.opt summary { color: var(--muted); font-size: 12.5px; cursor: pointer; }
 .foot { color: var(--muted); font-size: 12.5px; margin: 18px 0 0; }
 .rank { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
@@ -174,6 +176,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       <div id="intro"></div>
       <ul class="list" id="list"></ul>
       <p class="foot" id="foot"></p>
+      <details class="opt"><summary>Оптимальный файл на сервере</summary>
+        <p class="foot" style="margin:8px 0 10px">На сервере лежит готовый набор: оценки, трипы с тегами и порядком, папка «Точно нет». Кнопка ставит его на это устройство вместо текущих данных.</p>
+        <button type="button" class="btn" id="optload">Установить оптимальный файл</button>
+        <p class="foot" id="optmsg" role="status" style="margin:8px 0 0"></p>
+        <p class="foot" style="margin:10px 0 0">Обновить файл на сервере с сайта нельзя: он меняется только вручную в репозитории.</p>
+      </details>
     </div>
   </div>
 </div>
@@ -598,6 +606,22 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   }
 
   /* ---------- файл ---------- */
+  function applyState(text, title, say) {
+    var d;
+    try { d = JSON.parse(text); } catch (err) { say("Это не файл сохранения: внутри не JSON."); return; }
+    if (!d || d.app !== "phuquoc-map" || typeof d.scores !== "object" || !Array.isArray(d.trips)) { say("Это не файл сохранения этой карты."); return; }
+    var ids = {}; ITEMS.forEach(function (it) { ids[it.id] = 1; });
+    var ns = {}, nt = [], tid = {}, nof = {}, nno = {};
+    Object.keys(d.scores || {}).forEach(function (k) { var v = d.scores[k]; if (ids[k] && typeof v === "number" && v >= 1 && v <= 10) ns[k] = Math.round(v); });
+    d.trips.forEach(function (t) { if (t && typeof t.id === "string" && typeof t.name === "string" && !tid[t.id]) { tid[t.id] = 1; nt.push({ id: t.id.slice(0, 40), name: t.name.slice(0, 40) || "Трип", color: okColor(t.color), tags: (Array.isArray(t.tags) ? t.tags : []).filter(function (g) { return typeof g === "string" && g.trim(); }).map(function (g) { return g.trim().slice(0, 24); }).slice(0, 8) }); } });
+    Object.keys(d.of || {}).forEach(function (k) { if (ids[k] && tid[d.of[k]]) nof[k] = d.of[k]; });
+    Object.keys(d.no || {}).forEach(function (k) { if (ids[k] && d.no[k]) { nno[k] = 1; delete nof[k]; } });
+    var n1 = Object.keys(ns).length, n2 = nt.length, n3 = Object.keys(nno).length;
+    if (!confirm(title + (d.saved && !isNaN(new Date(d.saved)) ? " от " + new Date(d.saved).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "") + "?\nВ нём оценок: " + n1 + ", трипов: " + n2 + ", в «Точно нет»: " + n3 + ".\nТекущие оценки и трипы на этом устройстве будут заменены.")) return;
+    st = ns; T = { trips: nt, of: nof, no: nno, hide: !!d.hide }; curTrip = null; viewNo = false; sel = null;
+    save(); saveT(); render();
+    say("Загружено: оценок " + n1 + ", трипов " + n2 + ", в «Точно нет» " + n3 + ".");
+  }
   function ioMsg(t) { document.getElementById("iomsg").textContent = t; }
   document.getElementById("exp").addEventListener("click", function () {
     var data = { app: "phuquoc-map", version: 1, saved: new Date().toISOString(), scores: st, trips: T.trips, of: T.of, no: T.no || {}, hide: !!T.hide };
@@ -614,23 +638,16 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
     if (!f) return;
     var rd = new FileReader();
     rd.onerror = function () { ioMsg("Не получилось прочитать файл."); };
-    rd.onload = function () {
-      var d;
-      try { d = JSON.parse(rd.result); } catch (err) { ioMsg("Это не файл сохранения: внутри не JSON."); return; }
-      if (!d || d.app !== "phuquoc-map" || typeof d.scores !== "object" || !Array.isArray(d.trips)) { ioMsg("Это не файл сохранения этой карты."); return; }
-      var ids = {}; ITEMS.forEach(function (it) { ids[it.id] = 1; });
-      var ns = {}, nt = [], tid = {}, nof = {}, nno = {};
-      Object.keys(d.scores || {}).forEach(function (k) { var v = d.scores[k]; if (ids[k] && typeof v === "number" && v >= 1 && v <= 10) ns[k] = Math.round(v); });
-      d.trips.forEach(function (t) { if (t && typeof t.id === "string" && typeof t.name === "string" && !tid[t.id]) { tid[t.id] = 1; nt.push({ id: t.id.slice(0, 40), name: t.name.slice(0, 40) || "Трип", color: okColor(t.color), tags: (Array.isArray(t.tags) ? t.tags : []).filter(function (g) { return typeof g === "string" && g.trim(); }).map(function (g) { return g.trim().slice(0, 24); }).slice(0, 8) }); } });
-      Object.keys(d.of || {}).forEach(function (k) { if (ids[k] && tid[d.of[k]]) nof[k] = d.of[k]; });
-      Object.keys(d.no || {}).forEach(function (k) { if (ids[k] && d.no[k]) { nno[k] = 1; delete nof[k]; } });
-      var n1 = Object.keys(ns).length, n2 = nt.length, n3 = Object.keys(nno).length;
-      if (!confirm("Загрузить сохранение" + (d.saved && !isNaN(new Date(d.saved)) ? " от " + new Date(d.saved).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "") + "?\nВ нём оценок: " + n1 + ", трипов: " + n2 + ", в «Точно нет»: " + n3 + ".\nТекущие оценки и трипы на этом устройстве будут заменены.")) return;
-      st = ns; T = { trips: nt, of: nof, no: nno, hide: !!d.hide }; curTrip = null; viewNo = false; sel = null;
-      save(); saveT(); render();
-      ioMsg("Загружено: оценок " + n1 + ", трипов " + n2 + ", в «Точно нет» " + n3 + ".");
-    };
+    rd.onload = function () { applyState(rd.result, "Загрузить сохранение", ioMsg); };
     rd.readAsText(f);
+  });
+
+  document.getElementById("optload").addEventListener("click", function () {
+    var say = function (t) { document.getElementById("optmsg").textContent = t; };
+    say("Загружаю файл с сервера…");
+    fetch("optimal.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) { say(""); applyState(t, "Установить оптимальный файл с сервера", say); })
+      .catch(function () { say("Не получилось скачать файл с сервера. Проверь интернет и попробуй ещё раз."); });
   });
 
   render();

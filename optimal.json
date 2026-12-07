@@ -1,0 +1,158 @@
+{
+ "app": "phuquoc-map",
+ "version": 1,
+ "saved": "2026-12-07T20:33:52.382Z",
+ "scores": {
+  "cable": 8,
+  "aquatopia": 7,
+  "sunset": 8,
+  "kiss": 7,
+  "sao": 7,
+  "khem": 3,
+  "prison": 1,
+  "hoquoc": 3,
+  "islands": 3,
+  "dive": 3,
+  "market": 5,
+  "dinhcau": 6,
+  "squid": 4,
+  "sanato": 5,
+  "longbeach": 7,
+  "onglang": 2,
+  "hamninh": 3,
+  "suoitranh": 6,
+  "pepper": 7,
+  "khaihoan": 1,
+  "ngochien": 1,
+  "vinwonders": 8,
+  "safari": 9,
+  "grandworld": 10,
+  "rachvem": 7,
+  "roaring": 7,
+  "symphony": 7,
+  "vuifest": 7,
+  "seawalker": 6,
+  "cruise": 8,
+  "watersport": 8,
+  "ink360": 7,
+  "kayak": 7,
+  "jeep": 7,
+  "nightsafari": 6,
+  "gondola": 6,
+  "venice": 7,
+  "tinhhoa": 6,
+  "teddy": 4,
+  "casino": 3,
+  "versailles": 6,
+  "dayspa": 6
+ },
+ "trips": [
+  {
+   "id": "tmxdouwgn",
+   "name": "Круиз",
+   "color": "#e93d82",
+   "tags": [
+    "чил",
+    "5"
+   ]
+  },
+  {
+   "id": "tmxdks1v7",
+   "name": "Аквапарк",
+   "color": "#0090ff",
+   "tags": [
+    "таф",
+    "8"
+   ]
+  },
+  {
+   "id": "tmxdmccc1",
+   "name": "Джипы",
+   "color": "#8b5a2b",
+   "tags": [
+    "мид",
+    "7"
+   ]
+  },
+  {
+   "id": "tmxdldwaz",
+   "name": "Сафари",
+   "color": "#f76b15",
+   "tags": [
+    "таф",
+    "10"
+   ]
+  },
+  {
+   "id": "tmxdkyb0o",
+   "name": "Пляжный",
+   "color": "#ffc53d",
+   "tags": [
+    "чил",
+    "6"
+   ]
+  },
+  {
+   "id": "tmxdl482v",
+   "name": "Аттракционы",
+   "color": "#8e4ec6",
+   "tags": [
+    "таф",
+    "бус",
+    "9"
+   ]
+  },
+  {
+   "id": "tmxdosmkf",
+   "name": "Запасное",
+   "color": "#7d868c"
+  }
+ ],
+ "of": {
+  "cable": "tmxdks1v7",
+  "aquatopia": "tmxdks1v7",
+  "sunset": "tmxdks1v7",
+  "kiss": "tmxdks1v7",
+  "roaring": "tmxdks1v7",
+  "symphony": "tmxdks1v7",
+  "vuifest": "tmxdks1v7",
+  "sao": "tmxdkyb0o",
+  "watersport": "tmxdkyb0o",
+  "vinwonders": "tmxdl482v",
+  "safari": "tmxdldwaz",
+  "grandworld": "tmxdldwaz",
+  "tinhhoa": "tmxdldwaz",
+  "venice": "tmxdldwaz",
+  "gondola": "tmxdldwaz",
+  "rachvem": "tmxdldwaz",
+  "jeep": "tmxdmccc1",
+  "ink360": "tmxdkyb0o",
+  "sanato": "tmxdosmkf",
+  "seawalker": "tmxdosmkf",
+  "squid": "tmxdosmkf",
+  "suoitranh": "tmxdosmkf",
+  "cruise": "tmxdouwgn",
+  "pepper": "tmxdldwaz",
+  "market": "tmxdmccc1",
+  "dayspa": "tmxdmccc1",
+  "versailles": "tmxdmccc1",
+  "dinhcau": "tmxdouwgn",
+  "longbeach": "tmxdouwgn"
+ },
+ "no": {
+  "islands": 1,
+  "dive": 1,
+  "onglang": 1,
+  "khaihoan": 1,
+  "ngochien": 1,
+  "casino": 1,
+  "hamninh": 1,
+  "khem": 1,
+  "prison": 1,
+  "hoquoc": 1,
+  "teddy": 1,
+  "nightsafari": 1,
+  "kayak": 1
+ },
+ "hide": true
+}
