@@ -508,8 +508,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
         var n = ITEMS.filter(function (it) { return T.of[it.id] === x.id; }).length;
         var c = chip((ti + 1) + ". " + x.name + " · " + n, function () {
           curTrip = curTrip === x.id ? null : x.id; render();
-          var pts = ITEMS.filter(function (it) { return curTrip && T.of[it.id] === curTrip; }).map(function (it) { return [it.lat, it.lon]; });
-          if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 14 });
         }, curTrip === x.id);
         c.className += " tchip"; var d = document.createElement("i"); d.style.background = okColor(x.color); c.insertBefore(d, c.firstChild);
         toolsEl.appendChild(c);
