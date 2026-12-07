@@ -101,7 +101,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
 .hpin { height: 30px; width: max-content; min-width: 30px; padding: 0 8px; border-radius: 9px; background: #1c2b3a; color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; gap: 5px; font: 700 13px/1 var(--font); box-shadow: 0 2px 6px rgba(0,0,0,.35); white-space: nowrap; }
 .hpin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9aa8a4; }
 .hpin.good::before { background: #4ad68a; } .hpin.ok::before { background: #f0c35a; } .hpin.bad::before { background: #ff7a70; }
-.hpin.want { background: #1a7f4b; }
+.hpin.booked { background: #1a7f4b; height: 32px; font-size: 13.5px; }
+.hpin.booked::before { background: #fff; }
 .pcl { height: 26px; width: 34px; border-radius: 13px; background: #eef0eb; border: 2px dashed #5f6b68; color: #3c4744; display: grid; place-items: center; font: 700 12px/1 var(--font); box-shadow: 0 1px 4px rgba(0,0,0,.3); white-space: nowrap; }
 .leaflet-container { font-family: var(--font); }
 .leaflet-div-icon { background: none; border: 0; }
@@ -128,10 +129,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   </div>
   <div class="side">
     <div class="head">
-      <h1>Фукуок: отели и места</h1>
+      <h1>Фукуок: наш отель и места</h1>
       <div class="sub" id="sub"></div>
       <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tab-h" aria-selected="true">Отели · 6</button>
+        <button type="button" role="tab" id="tab-h" aria-selected="true">Отель</button>
         <button type="button" role="tab" id="tab-p" aria-selected="false">Места · 25</button>
       </div>
     </div>
@@ -231,7 +232,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
 
   ITEMS.forEach(function (it, i) { it.n = i + 1; });
   var HOTELS = [
-    { id: "h-cpw", k: "A", lat: 10.11505, lon: 103.98261, v: "good", vt: "Лучший из шести",
+    { id: "h-cpw", k: "A", lat: 10.11505, lon: 103.98261, v: "good", vt: "Забронирован",
       name: "Coast Pearl Waterfront", area: "Дуонг То, комплекс Marina Waterfront", price: "137 000 ₸",
       sum: "Новый отель в 200 м от пляжа. На двух сайтах 61 отзыв, из них два плохих. Самый дешёвый и с лучшими оценками.",
       scores: [["Booking", "9,3 из 10", "22 отзыва"], ["Google", "5,0 из 5", "39 отзывов: 38 пятёрок, одна четвёрка"]],
@@ -287,6 +288,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       booking: "https://www.booking.com/hotel/vn/the-apricot-service-apartment-ocean-amp-firework-view.ru.html", gq: "Apricot Hillside Phu Quoc Sungrand City" }
   ];
 
+  var BOOKED = "h-cpw";
   var REF = [["Аэропорт", 10.1698, 103.9931], ["Канатная дорога", 10.0285, 104.0090], ["Пляж Сао", 10.0525, 104.0352], ["Ночной рынок", 10.2163, 103.9597], ["VinWonders и сафари", 10.3384, 103.8547]];
   function km(a, b, c, d) { var R = 6371, p = Math.PI / 180, x = (d - b) * p * Math.cos((a + c) / 2 * p), y = (c - a) * p; return R * Math.sqrt(x * x + y * y); }
 
@@ -329,10 +331,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       placeLayer.addLayer(m); marks[it.id] = m;
     });
     HOTELS.forEach(function (h) {
-      var s = status(h);
-      if (s === "drop") return;
-      var m = L.marker([h.lat, h.lon], { title: h.name, hk: h.k, zIndexOffset: 1000,
-        icon: L.divIcon({ html: '<div class="hpin ' + h.v + (s === "want" ? " want" : "") + (sel === h.id ? " sel" : "") + '" style="transform:translate(-50%,-50%)">' + h.k + "</div>", className: "", iconSize: [0, 0] }) });
+      var s = status(h), bk = h.id === BOOKED;
+      if (!bk && sel !== h.id) return;
+      var m = L.marker([h.lat, h.lon], { title: h.name, hk: h.k, zIndexOffset: bk ? 2000 : 1000,
+        icon: L.divIcon({ html: '<div class="hpin ' + (bk ? "booked" : h.v) + (sel === h.id ? " sel" : "") + '" style="transform:translate(-50%,-50%)">' + (bk ? "Наш отель" : h.k) + "</div>", className: "", iconSize: [0, 0] }) });
       m.on("click", function () { pick(h.id, true); });
       hotelLayer.addLayer(m); marks[h.id] = m;
     });
@@ -356,8 +358,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   function hotelCard(h) {
     var s = status(h), open = sel === h.id;
     var li = document.createElement("li");
-    li.className = "card" + (s !== "none" ? " " + s : "") + (open ? " sel" : ""); li.id = "card-" + h.id;
-    var t = '<button type="button" class="chead" aria-expanded="' + open + '"><span class="badge h">' + h.k + '</span><span class="cmain"><span class="cname">' + esc(h.name) + '</span><div class="cmeta"><span class="verdict ' + h.v + '">' + esc(h.vt) + "</span>" + (s === "want" ? ' <span class="took">беру</span>' : "") + '</div></span><span class="cprice">' + esc(h.price) + "</span></button>";
+    li.className = "card" + (h.id === BOOKED ? " want" : "") + (open ? " sel" : ""); li.id = "card-" + h.id;
+    var t = '<button type="button" class="chead" aria-expanded="' + open + '"><span class="badge h">' + h.k + '</span><span class="cmain"><span class="cname">' + esc(h.name) + '</span><div class="cmeta"><span class="verdict ' + (h.id === BOOKED ? "good" : h.v) + '">' + esc(h.vt) + "</span>" + '</div></span><span class="cprice">' + esc(h.price) + "</span></button>";
     if (open) {
       var d = REF.map(function (r) { var k = km(h.lat, h.lon, r[1], r[2]); return "<dt>" + r[0] + "</dt><dd>" + (k < 1 ? Math.round(k * 10) * 100 + " м" : (k < 10 ? k.toFixed(1).replace(".", ",") : Math.round(k)) + " км") + "</dd>"; }).join("");
       t += '<div class="cbody"><div class="orig">' + esc(h.area) + '</div><p class="lead">' + esc(h.sum) + "</p>" +
@@ -367,8 +369,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
         '<p class="note w"><b>Что остаётся неясным.</b> ' + esc(h.doubt) + "</p>" +
         '<div><h3 class="n">Условия</h3><dl class="facts"><dt>Цена</dt><dd>' + esc(h.price) + " за 8 ночей на двоих</dd>" + h.facts.map(function (f) { return "<dt>" + f[0] + "</dt><dd>" + esc(f[1]) + "</dd>"; }).join("") + "</dl></div>" +
         '<div><h3 class="n">Расстояния по прямой</h3><dl class="facts">' + d + "</dl></div>" +
-        '<div class="acts">' + (s === "drop" ? '<button type="button" class="btn" data-act="none">Вернуть</button>'
-          : '<button type="button" class="btn take" data-act="' + (s === "want" ? "none" : "want") + '" aria-pressed="' + (s === "want") + '">' + (s === "want" ? "Беру ✓" : "Беру") + '</button><button type="button" class="btn" data-act="drop">Убрать</button>') +
+        '<div class="acts">' +
         '<a target="_blank" rel="noopener" href="' + h.booking + '">Booking</a><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(h.gq) + '">Google Карты</a></div></div>';
     }
     li.innerHTML = t; wire(li, h, open); return li;
@@ -405,8 +406,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
     document.getElementById("sub").textContent = "Выбрано мест: " + want + " из 25";
     toolsEl.textContent = ""; listEl.textContent = ""; introEl.textContent = "";
     if (tab === "h") {
-      introEl.innerHTML = '<p class="rank">Отели идут от лучшего к худшему. Цены за 8 ночей на двоих в декабре, как в твоём списке.</p>';
-      HOTELS.forEach(function (h) { listEl.appendChild(hotelCard(h)); });
+      introEl.innerHTML = '<p class="rank">Забронирован Coast Pearl Waterfront, на карте он отмечен зелёной меткой «Наш отель». Цена за 8 ночей на двоих.</p>';
+      HOTELS.filter(function (h) { return h.id === BOOKED; }).forEach(function (h) { listEl.appendChild(hotelCard(h)); });
+      var sep = document.createElement("li"); sep.className = "rank"; sep.style.margin = "10px 2px 0"; sep.textContent = "Остальные варианты, не выбраны. На карте появляются по нажатию.";
+      listEl.appendChild(sep);
+      HOTELS.filter(function (h) { return h.id !== BOOKED; }).forEach(function (h) { listEl.appendChild(hotelCard(h)); });
       document.getElementById("foot").textContent = "Прочитано в декабре 2026 года: все отзывы с текстом на Booking (214 штук по шести отелям), отзывы в Google Картах (без входа в аккаунт Google показывает по 5 на отель в каждой сортировке), страницы Agoda. Trip.com и Яндекс Путешествия показывают те же отзывы Booking. TripAdvisor не открылся.";
     } else {
       [["all", "Все"], ["want", "Беру " + want], ["none", "Не решил " + count("none")], ["drop", "Убрано " + count("drop")]].forEach(function (f) {
