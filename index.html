@@ -63,6 +63,20 @@ h1 { font-size: 20px; line-height: 1.2; font-weight: 700; margin: 0 0 2px; lette
 .trow { display: flex; flex-wrap: wrap; gap: 6px; }
 .tchip { display: inline-flex; align-items: center; gap: 7px; }
 .tchip i { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 auto; }
+.tlist { display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+.trow2 { display: flex; align-items: stretch; gap: 4px; }
+.tmain { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; text-align: left; cursor: pointer; }
+.trow2.on .tmain { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.tmain i { flex: 0 0 auto; width: 12px; height: 12px; border-radius: 50%; }
+.tnum { flex: 0 0 auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; min-width: 14px; }
+.tname { font-weight: 600; margin-right: 2px; }
+.tag { font-size: 12px; font-weight: 500; padding: 1px 8px; border-radius: 999px; background: var(--soft); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+.tcount { margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.arr { flex: 0 0 auto; width: 36px; border: 1px solid var(--line); background: var(--panel); border-radius: 10px; font-size: 15px; cursor: pointer; padding: 0; }
+.arr:disabled { opacity: .3; cursor: default; }
+.tin { display: flex; gap: 8px; margin-top: 8px; }
+.tin input { flex: 1 1 auto; min-width: 0; }
+.tlist .ted { margin: 2px 0 8px; }
 .ted { background: var(--panel); border: 2px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
 .ted input { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
 .sw { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -507,15 +521,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       });
       var brk = document.createElement("div"); brk.style.cssText = "flex-basis:100%;height:0"; toolsEl.appendChild(brk);
       if (curTrip && !trip(curTrip)) curTrip = null;
-      T.trips.forEach(function (x, ti) {
-        var n = ITEMS.filter(function (it) { return T.of[it.id] === x.id; }).length;
-        var c = chip((ti + 1) + ". " + x.name + " · " + n, function () {
-          curTrip = curTrip === x.id ? null : x.id; render();
-        }, curTrip === x.id);
-        c.className += " tchip"; var d = document.createElement("i"); d.style.background = okColor(x.color); c.insertBefore(d, c.firstChild);
-        toolsEl.appendChild(c);
-      });
-      toolsEl.appendChild(chip("+ Трип", function () { curTrip = newTrip().id; render(); }, false));
+      toolsEl.appendChild(chip("+ Трип", function () { curTrip = newTrip().id; viewNo = false; render(); }, false));
       var inTrips = ITEMS.filter(function (it) { return tripOf(it); }).length;
       if (inTrips) toolsEl.appendChild(chip((T.hide ? "Показать места из трипов · " : "Скрыть места из трипов · ") + inTrips, function () { T.hide = !T.hide; saveT(); render(); }, !!T.hide));
       var nNo = ITEMS.filter(isNo).length;
@@ -524,26 +530,47 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       if (viewNo) curTrip = null;
       var ct = trip(curTrip);
       if (viewNo) { var np = document.createElement("p"); np.className = "rank"; np.textContent = "Папка «Точно нет». Эти места скрыты из общего списка и с карты. Вернуть место можно кнопкой в его карточке."; introEl.appendChild(np); }
-      if (ct) {
-        var ed = document.createElement("div"); ed.className = "ted"; ed.style.borderColor = okColor(ct.color);
-        ed.innerHTML = '<label class="ratehint" for="tname">Название трипа</label><input id="tname" type="text" maxlength="40" value="' + esc(ct.name) + '">' +
-          '<div class="sw">' + COLORS.map(function (c) { return '<button type="button" data-col="' + c + '" style="background:' + c + '" aria-label="Цвет ' + c + '" aria-pressed="' + (ct.color === c) + '"></button>'; }).join("") + "</div>" +
-          '<p class="ratehint" style="margin:0">Кнопка «+» справа от места добавляет его в этот трип, «✓» убирает. Места трипа стоят вверху списка, остальные метки на карте приглушены.</p>' +
-          '<div><p class="ratehint">Порядок: ' + (T.trips.indexOf(ct) + 1) + " из " + T.trips.length + '</p><div class="acts"><button type="button" class="btn" id="tup"' + (T.trips.indexOf(ct) === 0 ? " disabled" : "") + '>← Раньше</button><button type="button" class="btn" id="tdown"' + (T.trips.indexOf(ct) === T.trips.length - 1 ? " disabled" : "") + '>Позже →</button></div></div>' +
-          '<div class="acts"><button type="button" class="btn" id="tdone">Готово</button><button type="button" class="btn" id="tdel">Удалить трип</button></div>';
-        introEl.appendChild(ed);
-        ed.querySelector("#tname").addEventListener("change", function (e) { var v = e.target.value.trim(); if (v) { ct.name = v; saveT(); } render(); });
-        Array.prototype.forEach.call(ed.querySelectorAll("[data-col]"), function (b) { b.addEventListener("click", function () { ct.color = b.dataset.col; saveT(); render(); }); });
-        function moveTrip(d) { var i = T.trips.indexOf(ct), j = i + d; if (j < 0 || j >= T.trips.length) return; T.trips.splice(i, 1); T.trips.splice(j, 0, ct); saveT(); render(); }
-        ed.querySelector("#tup").addEventListener("click", function () { moveTrip(-1); });
-        ed.querySelector("#tdown").addEventListener("click", function () { moveTrip(1); });
-        ed.querySelector("#tdone").addEventListener("click", function () { curTrip = null; render(); });
-        ed.querySelector("#tdel").addEventListener("click", function () {
-          if (!confirm("Удалить трип «" + ct.name + "»? Места и оценки останутся.")) return;
-          T.trips = T.trips.filter(function (x) { return x.id !== ct.id; });
-          Object.keys(T.of).forEach(function (k) { if (T.of[k] === ct.id) delete T.of[k]; });
-          curTrip = null; saveT(); render();
+      function moveTrip(t, d) { var i = T.trips.indexOf(t), j = i + d; if (j < 0 || j >= T.trips.length) return; T.trips.splice(i, 1); T.trips.splice(j, 0, t); saveT(); render(); }
+      function tagsOf(t) { return Array.isArray(t.tags) ? t.tags : []; }
+      if (T.trips.length && !viewNo) {
+        var tl = document.createElement("div"); tl.className = "tlist";
+        T.trips.forEach(function (x, ti) {
+          var n = ITEMS.filter(function (it) { return T.of[it.id] === x.id; }).length, on = curTrip === x.id;
+          var row = document.createElement("div"); row.className = "trow2" + (on ? " on" : "");
+          row.innerHTML = '<button type="button" class="tmain" aria-expanded="' + on + '"><i style="background:' + okColor(x.color) + '"></i><span class="tnum">' + (ti + 1) + '</span><span class="tname">' + esc(x.name) + '</span>' +
+            tagsOf(x).map(function (g) { return '<span class="tag">' + esc(g) + "</span>"; }).join("") + '<span class="tcount">' + n + "</span></button>" +
+            '<button type="button" class="arr" data-mv="-1" aria-label="Поднять ' + esc(x.name) + '"' + (ti === 0 ? " disabled" : "") + '>↑</button><button type="button" class="arr" data-mv="1" aria-label="Опустить ' + esc(x.name) + '"' + (ti === T.trips.length - 1 ? " disabled" : "") + ">↓</button>";
+          row.querySelector(".tmain").addEventListener("click", function () { curTrip = on ? null : x.id; render(); });
+          Array.prototype.forEach.call(row.querySelectorAll("[data-mv]"), function (b) { b.addEventListener("click", function () { moveTrip(x, +b.dataset.mv); }); });
+          tl.appendChild(row);
+          if (on) {
+            var all = []; T.trips.forEach(function (o) { tagsOf(o).forEach(function (g) { if (all.indexOf(g) < 0 && tagsOf(x).indexOf(g) < 0) all.push(g); }); });
+            var ed = document.createElement("div"); ed.className = "ted"; ed.style.borderColor = okColor(x.color);
+            ed.innerHTML = '<div><label class="ratehint" for="tname">Название</label><input id="tname" type="text" maxlength="40" value="' + esc(x.name) + '"></div>' +
+              '<div class="sw">' + COLORS.map(function (c) { return '<button type="button" data-col="' + c + '" style="background:' + c + '" aria-label="Цвет ' + c + '" aria-pressed="' + (x.color === c) + '"></button>'; }).join("") + "</div>" +
+              '<div><label class="ratehint" for="tnew">Теги</label><div class="trow">' + tagsOf(x).map(function (g, gi) { return '<button type="button" class="chip tagx" data-del="' + gi + '" aria-label="Убрать тег ' + esc(g) + '">' + esc(g) + " ×</button>"; }).join("") +
+              all.map(function (g) { return '<button type="button" class="chip tagadd" data-add="' + esc(g) + '">+ ' + esc(g) + "</button>"; }).join("") + '</div>' +
+              '<div class="tin"><input id="tnew" type="text" maxlength="24" placeholder="Новый тег, например: отдых"><button type="button" class="btn" id="tadd">Добавить</button></div></div>' +
+              '<p class="ratehint" style="margin:0">Кнопка «+» справа от места добавляет его в этот трип, «✓» убирает. Места трипа стоят вверху списка, остальные метки на карте приглушены.</p>' +
+              '<div class="acts"><button type="button" class="btn" id="tdone">Готово</button><button type="button" class="btn" id="tdel">Удалить трип</button></div>';
+            tl.appendChild(ed);
+            var addTag = function (g) { g = String(g || "").trim().slice(0, 24); if (!g) return; if (!Array.isArray(x.tags)) x.tags = []; if (x.tags.indexOf(g) < 0 && x.tags.length < 8) x.tags.push(g); saveT(); render(); var ni = document.getElementById("tnew"); if (ni) ni.focus(); };
+            ed.querySelector("#tname").addEventListener("change", function (e) { var v = e.target.value.trim(); if (v) { x.name = v; saveT(); } render(); });
+            Array.prototype.forEach.call(ed.querySelectorAll("[data-col]"), function (b) { b.addEventListener("click", function () { x.color = b.dataset.col; saveT(); render(); }); });
+            Array.prototype.forEach.call(ed.querySelectorAll("[data-del]"), function (b) { b.addEventListener("click", function () { x.tags.splice(+b.dataset.del, 1); saveT(); render(); }); });
+            Array.prototype.forEach.call(ed.querySelectorAll("[data-add]"), function (b) { b.addEventListener("click", function () { addTag(b.dataset.add); }); });
+            ed.querySelector("#tadd").addEventListener("click", function () { addTag(ed.querySelector("#tnew").value); });
+            ed.querySelector("#tnew").addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addTag(e.target.value); } });
+            ed.querySelector("#tdone").addEventListener("click", function () { curTrip = null; render(); });
+            ed.querySelector("#tdel").addEventListener("click", function () {
+              if (!confirm("Удалить трип «" + x.name + "»? Места и оценки останутся.")) return;
+              T.trips = T.trips.filter(function (o) { return o.id !== x.id; });
+              Object.keys(T.of).forEach(function (k) { if (T.of[k] === x.id) delete T.of[k]; });
+              curTrip = null; saveT(); render();
+            });
+          }
         });
+        introEl.appendChild(tl);
       }
       var rows = ITEMS.slice();
       if (filt === "none") rows = rows.filter(function (it) { return !score(it); });
@@ -596,7 +623,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       var ids = {}; ITEMS.forEach(function (it) { ids[it.id] = 1; });
       var ns = {}, nt = [], tid = {}, nof = {}, nno = {};
       Object.keys(d.scores || {}).forEach(function (k) { var v = d.scores[k]; if (ids[k] && typeof v === "number" && v >= 1 && v <= 10) ns[k] = Math.round(v); });
-      d.trips.forEach(function (t) { if (t && typeof t.id === "string" && typeof t.name === "string" && !tid[t.id]) { tid[t.id] = 1; nt.push({ id: t.id.slice(0, 40), name: t.name.slice(0, 40) || "Трип", color: okColor(t.color) }); } });
+      d.trips.forEach(function (t) { if (t && typeof t.id === "string" && typeof t.name === "string" && !tid[t.id]) { tid[t.id] = 1; nt.push({ id: t.id.slice(0, 40), name: t.name.slice(0, 40) || "Трип", color: okColor(t.color), tags: (Array.isArray(t.tags) ? t.tags : []).filter(function (g) { return typeof g === "string" && g.trim(); }).map(function (g) { return g.trim().slice(0, 24); }).slice(0, 8) }); } });
       Object.keys(d.of || {}).forEach(function (k) { if (ids[k] && tid[d.of[k]]) nof[k] = d.of[k]; });
       Object.keys(d.no || {}).forEach(function (k) { if (ids[k] && d.no[k]) { nno[k] = 1; delete nof[k]; } });
       var n1 = Object.keys(ns).length, n2 = nt.length, n3 = Object.keys(nno).length;
