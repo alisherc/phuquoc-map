@@ -402,7 +402,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
     ITEMS.forEach(function (it) {
       var v = score(it), tp = tripOf(it), no = isNo(it);
       if (no && !viewNo && sel !== it.id) return;
-      var m = L.marker([it.lat, it.lon], { title: it.name + (v ? ", оценка " + v : "") + (tp ? ", " + tp.name : ""), keyboard: true, zIndexOffset: tp ? 500 : 0,
+      var m = L.marker([it.lat, it.lon], { title: it.name + (v ? ", оценка " + v : "") + (tp ? ", " + tp.name : ""), keyboard: true, zIndexOffset: tp ? 500 : 0, opacity: (trip(curTrip) && T.of[it.id] !== curTrip && sel !== it.id) ? 0.22 : 1,
         icon: L.divIcon({ html: '<div class="pin' + (no ? " lo" : tone(v)) + (sel === it.id ? " sel" : "") + '"' + (tp ? ' style="box-shadow:0 0 0 4px ' + okColor(tp.color) + ',0 0 0 5.5px #fff,0 2px 6px rgba(0,0,0,.4)"' : "") + ">" + it.n + "</div>", className: "", iconSize: [26, 26], iconAnchor: [13, 13] }) });
       m.on("click", function () { pick(it.id, true); });
       placeLayer.addLayer(m); marks[it.id] = m;
@@ -504,7 +504,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       if (curTrip && !trip(curTrip)) curTrip = null;
       T.trips.forEach(function (x, ti) {
         var n = ITEMS.filter(function (it) { return T.of[it.id] === x.id; }).length;
-        var c = chip((ti + 1) + ". " + x.name + " · " + n, function () { curTrip = curTrip === x.id ? null : x.id; render(); }, curTrip === x.id);
+        var c = chip((ti + 1) + ". " + x.name + " · " + n, function () {
+          curTrip = curTrip === x.id ? null : x.id; render();
+          var pts = ITEMS.filter(function (it) { return curTrip && T.of[it.id] === curTrip; }).map(function (it) { return [it.lat, it.lon]; });
+          if (pts.length) map.fitBounds(L.latLngBounds(pts).pad(0.3), { maxZoom: 14 });
+        }, curTrip === x.id);
         c.className += " tchip"; var d = document.createElement("i"); d.style.background = okColor(x.color); c.insertBefore(d, c.firstChild);
         toolsEl.appendChild(c);
       });
@@ -521,7 +525,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
         var ed = document.createElement("div"); ed.className = "ted"; ed.style.borderColor = okColor(ct.color);
         ed.innerHTML = '<label class="ratehint" for="tname">Название трипа</label><input id="tname" type="text" maxlength="40" value="' + esc(ct.name) + '">' +
           '<div class="sw">' + COLORS.map(function (c) { return '<button type="button" data-col="' + c + '" style="background:' + c + '" aria-label="Цвет ' + c + '" aria-pressed="' + (ct.color === c) + '"></button>'; }).join("") + "</div>" +
-          '<p class="ratehint" style="margin:0">Кнопка «+» справа от места добавляет его в этот трип, «✓» убирает. Места трипа стоят вверху списка.</p>' +
+          '<p class="ratehint" style="margin:0">Кнопка «+» справа от места добавляет его в этот трип, «✓» убирает. Места трипа стоят вверху списка, остальные метки на карте приглушены.</p>' +
           '<div><p class="ratehint">Порядок: ' + (T.trips.indexOf(ct) + 1) + " из " + T.trips.length + '</p><div class="acts"><button type="button" class="btn" id="tup"' + (T.trips.indexOf(ct) === 0 ? " disabled" : "") + '>← Раньше</button><button type="button" class="btn" id="tdown"' + (T.trips.indexOf(ct) === T.trips.length - 1 ? " disabled" : "") + '>Позже →</button></div></div>' +
           '<div class="acts"><button type="button" class="btn" id="tdone">Готово</button><button type="button" class="btn" id="tdel">Удалить трип</button></div>';
         introEl.appendChild(ed);
