@@ -495,6 +495,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
         toolsEl.appendChild(c);
       });
       toolsEl.appendChild(chip("+ Трип", function () { curTrip = newTrip().id; render(); }, false));
+      var inTrips = ITEMS.filter(function (it) { return tripOf(it); }).length;
+      if (inTrips) toolsEl.appendChild(chip((T.hide ? "Показать места из трипов · " : "Скрыть места из трипов · ") + inTrips, function () { T.hide = !T.hide; saveT(); render(); }, !!T.hide));
       var ct = trip(curTrip);
       if (ct) {
         var ed = document.createElement("div"); ed.className = "ted"; ed.style.borderColor = okColor(ct.color);
@@ -516,8 +518,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       var rows = ITEMS.slice();
       if (filt === "none") rows = rows.filter(function (it) { return !score(it); });
       if (filt === "top") rows.sort(function (a, b) { return score(b) - score(a) || a.n - b.n; });
+      if (T.hide) rows = rows.filter(function (it) { return !tripOf(it) || (ct && T.of[it.id] === ct.id) || it.id === sel; });
       if (ct) rows = rows.filter(function (it) { return T.of[it.id] === ct.id; }).concat(rows.filter(function (it) { return T.of[it.id] !== ct.id; }));
-      if (!rows.length) { var e = document.createElement("li"); e.className = "empty"; e.textContent = "Все места оценены."; listEl.appendChild(e); }
+      if (!rows.length) { var e = document.createElement("li"); e.className = "empty"; e.textContent = T.hide ? "Все оставшиеся места уже в трипах." : "Все места оценены."; listEl.appendChild(e); }
       rows.forEach(function (it) { listEl.appendChild(placeCard(it)); });
       document.getElementById("foot").textContent = "Цены и часы собраны из путеводителей в декабре 2026 года, источники местами расходятся. Цвет метки на карте: зелёная при оценке 7–10, жёлтая при 4–6, серая при 1–3, белая без оценки. Цветное кольцо вокруг метки показывает трип. Жёлтая плашка в карточке означает сведения по памяти, без проверки поиском. Курс: около 26 000 донгов за доллар.";
     }
