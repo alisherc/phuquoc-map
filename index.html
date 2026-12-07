@@ -294,6 +294,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       txt: "Путеводитель за 2026 год называет его самым популярным салоном острова. Обычный массажный салон без бассейнов и парных, зато недорогой и работает допоздна." }
   ];
 
+  var WHEN = {"cable": "09:30–17:00", "aquatopia": "09:45–16:45", "sunset": "к закату", "kiss": "21:00, кроме вторника", "sao": "днём", "khem": "днём", "prison": "07:00–17:00, перерыв 11:30–13:30", "hoquoc": "06:00–18:00", "islands": "выезд утром", "dive": "выезд утром", "market": "вечером", "dinhcau": "к закату", "squid": "выход на закате", "sanato": "09:00–21:00", "longbeach": "закат около 17:30", "onglang": "днём", "hamninh": "утром", "suoitranh": "днём", "pepper": "днём", "khaihoan": "днём", "ngochien": "днём", "vinwonders": "09:00–19:30", "safari": "09:00–16:00", "grandworld": "вечером", "rachvem": "днём", "roaring": "09:30–16:45, кроме вторника", "symphony": "вечером", "vuifest": "16:00–00:00", "seawalker": "09:00–17:00", "cruise": "16:30–17:00", "watersport": "днём", "ink360": "вечером", "kayak": "старт в 08:30", "jeep": "старт в 09:00", "nightsafari": "пн, пт, сб, вс 19:40–21:30", "gondola": "вечером", "venice": "около 20:00", "tinhhoa": "20:15–21:00", "casino": "вечером", "dayspa": "09:00–23:00"};
   ITEMS.forEach(function (it, i) { it.n = i + 1; });
   var HOTELS = [
     { id: "h-cpw", k: "A", lat: 10.11505, lon: 103.98261, v: "good", vt: "Забронирован",
@@ -453,7 +454,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
     var v = score(it), open = sel === it.id, tp = tripOf(it), ct = trip(curTrip);
     var li = document.createElement("li");
     li.className = "card" + (open ? " sel" : "") + (isNo(it) ? " drop" : ""); li.id = "card-" + it.id;
-    var t = '<div class="hrow"><button type="button" class="chead" aria-expanded="' + open + '"><span class="badge"' + (tp ? ' style="box-shadow:0 0 0 3px ' + okColor(tp.color) + '"' : "") + '>' + it.n + '</span><span class="cmain"><span class="cname">' + esc(it.name) + '</span><div class="cmeta">' + ZONES[it.z] + " · " + esc(it.time) + "</div></span>" + (v ? '<span class="sc' + tone(v) + '" aria-label="Оценка ' + v + ' из 10">' + v + "</span>" : "") + "</button>" +
+    var t = '<div class="hrow"><button type="button" class="chead" aria-expanded="' + open + '"><span class="badge"' + (tp ? ' style="box-shadow:0 0 0 3px ' + okColor(tp.color) + '"' : "") + '>' + it.n + '</span><span class="cmain"><span class="cname">' + esc(it.name) + '</span><div class="cmeta">' + ZONES[it.z] + (WHEN[it.id] ? " · " + esc(WHEN[it.id]) : "") + " · " + esc(it.time) + "</div></span>" + (v ? '<span class="sc' + tone(v) + '" aria-label="Оценка ' + v + ' из 10">' + v + "</span>" : "") + "</button>" +
       (ct ? '<button type="button" class="tgl' + (tp && tp.id === ct.id ? " in" : "") + '" data-tgl="1" style="--tc:' + okColor(ct.color) + '" aria-pressed="' + !!(tp && tp.id === ct.id) + '" aria-label="' + (tp && tp.id === ct.id ? "Убрать из трипа" : "Добавить в трип") + '">' + (tp && tp.id === ct.id ? "✓" : "+") + "</button>" : "") + "</div>";
     if (open) {
       var r = ""; for (var n = 1; n <= 10; n++) r += '<button type="button" data-rate="' + n + '" aria-pressed="' + (v === n) + '"' + (v && n < v ? ' class="on"' : "") + ' aria-label="Оценка ' + n + '">' + n + "</button>";
