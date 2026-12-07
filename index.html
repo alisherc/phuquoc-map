@@ -51,7 +51,13 @@ h1 { font-size: 20px; line-height: 1.2; font-weight: 700; margin: 0 0 2px; lette
 .chead { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; background: none; border: 0; text-align: left; cursor: pointer; }
 .badge { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12.5px; border: 2px solid var(--ink); background: var(--panel); font-variant-numeric: tabular-nums; }
 .card.want .badge { background: var(--want); border-color: var(--want); color: var(--panel); }
-.card.drop .badge { border-style: dashed; border-color: var(--muted); color: var(--muted); }
+.rate { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.rate button { height: 38px; border: 1px solid var(--line); background: var(--panel); border-radius: 9px; font-weight: 600; font-size: 14px; cursor: pointer; font-variant-numeric: tabular-nums; padding: 0; }
+.rate button.on { background: var(--soft); border-color: var(--muted); }
+.rate button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.ratehint { color: var(--muted); font-size: 13px; margin: 0 0 6px; }
+.sc { flex: 0 0 auto; min-width: 34px; height: 28px; padding: 0 8px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
+.sc.hi { background: var(--good-bg); color: var(--good); } .sc.mid { background: var(--ok-bg); color: var(--ok); } .sc.lo { background: var(--soft); color: var(--muted); }
 .badge.h { border-radius: 8px; background: var(--hotel); border-color: var(--hotel); color: var(--hotel-ink); }
 .card.want .badge.h { background: var(--want); border-color: var(--want); color: var(--panel); }
 .cmain { flex: 1 1 auto; min-width: 0; }
@@ -95,8 +101,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
 
 /* маркеры */
 .pin { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid #17211f; color: #17211f; display: grid; place-items: center; font: 700 12px/1 var(--font); box-shadow: 0 1px 4px rgba(0,0,0,.3); font-variant-numeric: tabular-nums; }
-.pin.want { background: #1a7f4b; border-color: #fff; color: #fff; }
-.pin.drop { background: #f1f1f1; border-style: dashed; border-color: #8a9491; color: #8a9491; }
+.pin.hi { background: #1a7f4b; border-color: #fff; color: #fff; }
+.pin.mid { background: #f0c35a; border-color: #17211f; color: #17211f; }
+.pin.lo { background: #e9ebe8; border-style: dashed; border-color: #8a9491; color: #8a9491; }
 .pin.sel, .hpin.sel { outline: 3px solid #0d6b62; outline-offset: 2px; }
 .hpin { height: 30px; width: max-content; min-width: 30px; padding: 0 8px; border-radius: 9px; background: #1c2b3a; color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; gap: 5px; font: 700 13px/1 var(--font); box-shadow: 0 2px 6px rgba(0,0,0,.35); white-space: nowrap; }
 .hpin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9aa8a4; }
@@ -292,11 +299,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   var REF = [["Аэропорт", 10.1698, 103.9931], ["Канатная дорога", 10.0285, 104.0090], ["Пляж Сао", 10.0525, 104.0352], ["Ночной рынок", 10.2163, 103.9597], ["VinWonders и сафари", 10.3384, 103.8547]];
   function km(a, b, c, d) { var R = 6371, p = Math.PI / 180, x = (d - b) * p * Math.cos((a + c) / 2 * p), y = (c - a) * p; return R * Math.sqrt(x * x + y * y); }
 
-  var KEY = "phuquoc-picks", st = {};
-  var START = { cable: "want", aquatopia: "want", sao: "want", safari: "want", grandworld: "want", vinwonders: "want" };
-  try { var raw = localStorage.getItem(KEY); st = raw ? (JSON.parse(raw) || {}) : START; } catch (e) { st = START; }
+  var KEY = "phuquoc-scores", st = {};
+  try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
-  function status(x) { var s = st[x.id]; return s === "want" || s === "drop" ? s : "none"; }
+  function score(x) { var v = st[x.id]; return typeof v === "number" && v >= 1 && v <= 10 ? v : 0; }
+  function tone(v) { return !v ? "" : v >= 7 ? " hi" : v >= 4 ? " mid" : " lo"; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 
   var tab = "h", filt = "all", sel = null;
@@ -323,15 +330,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   function drawMarks() {
     placeLayer.clearLayers(); hotelLayer.clearLayers(); marks = {};
     ITEMS.forEach(function (it) {
-      var s = status(it);
-      if (s === "drop" && !(tab === "p" && filt === "drop")) return;
-      var m = L.marker([it.lat, it.lon], { title: it.name, keyboard: true,
-        icon: L.divIcon({ html: '<div class="pin' + (s !== "none" ? " " + s : "") + (sel === it.id ? " sel" : "") + '">' + it.n + "</div>", className: "", iconSize: [26, 26], iconAnchor: [13, 13] }) });
+      var v = score(it);
+      var m = L.marker([it.lat, it.lon], { title: it.name + (v ? ", оценка " + v : ""), keyboard: true,
+        icon: L.divIcon({ html: '<div class="pin' + tone(v) + (sel === it.id ? " sel" : "") + '">' + it.n + "</div>", className: "", iconSize: [26, 26], iconAnchor: [13, 13] }) });
       m.on("click", function () { pick(it.id, true); });
       placeLayer.addLayer(m); marks[it.id] = m;
     });
     HOTELS.forEach(function (h) {
-      var s = status(h), bk = h.id === BOOKED;
+      var bk = h.id === BOOKED;
       if (!bk && sel !== h.id) return;
       var m = L.marker([h.lat, h.lon], { title: h.name, hk: h.k, zIndexOffset: bk ? 2000 : 1000,
         icon: L.divIcon({ html: bk ? '<div class="hphoto' + (sel === h.id ? " sel" : "") + '" style="transform:translate(-50%,-50%)" role="img" aria-label="Наш отель"></div>' : '<div class="hpin ' + h.v + (sel === h.id ? " sel" : "") + '" style="transform:translate(-50%,-50%)">' + h.k + "</div>", className: "", iconSize: [0, 0] }) });
@@ -351,12 +357,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   });
 
   /* ---------- панель ---------- */
-  function count(s) { return ITEMS.filter(function (it) { return status(it) === s; }).length; }
+  function rated() { return ITEMS.filter(function (it) { return score(it) > 0; }).length; }
   function byId(id) { return ITEMS.concat(HOTELS).filter(function (x) { return x.id === id; })[0]; }
   function isHotel(id) { return id && id.indexOf("h-") === 0; }
 
   function hotelCard(h) {
-    var s = status(h), open = sel === h.id;
+    var open = sel === h.id;
     var li = document.createElement("li");
     li.className = "card" + (h.id === BOOKED ? " want" : "") + (open ? " sel" : ""); li.id = "card-" + h.id;
     var t = '<button type="button" class="chead" aria-expanded="' + open + '"><span class="badge h">' + h.k + '</span><span class="cmain"><span class="cname">' + esc(h.name) + '</span><div class="cmeta"><span class="verdict ' + (h.id === BOOKED ? "good" : h.v) + '">' + esc(h.vt) + "</span>" + '</div></span><span class="cprice">' + esc(h.price) + "</span></button>";
@@ -375,24 +381,24 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
     li.innerHTML = t; wire(li, h, open); return li;
   }
   function placeCard(it) {
-    var s = status(it), open = sel === it.id;
+    var v = score(it), open = sel === it.id;
     var li = document.createElement("li");
-    li.className = "card" + (s !== "none" ? " " + s : "") + (open ? " sel" : ""); li.id = "card-" + it.id;
-    var t = '<button type="button" class="chead" aria-expanded="' + open + '"><span class="badge">' + it.n + '</span><span class="cmain"><span class="cname">' + esc(it.name) + '</span><div class="cmeta">' + ZONES[it.z] + " · " + esc(it.time) + "</div></span>" + (s === "want" ? '<span class="took">беру</span>' : "") + "</button>";
+    li.className = "card" + (open ? " sel" : ""); li.id = "card-" + it.id;
+    var t = '<button type="button" class="chead" aria-expanded="' + open + '"><span class="badge">' + it.n + '</span><span class="cmain"><span class="cname">' + esc(it.name) + '</span><div class="cmeta">' + ZONES[it.z] + " · " + esc(it.time) + "</div></span>" + (v ? '<span class="sc' + tone(v) + '" aria-label="Оценка ' + v + ' из 10">' + v + "</span>" : "") + "</button>";
     if (open) {
-      t += '<div class="cbody"><div class="orig">' + esc(it.orig) + '</div><p class="lead">' + esc(it.txt) + "</p>" +
+      var r = ""; for (var n = 1; n <= 10; n++) r += '<button type="button" data-rate="' + n + '" aria-pressed="' + (v === n) + '"' + (v && n < v ? ' class="on"' : "") + ' aria-label="Оценка ' + n + '">' + n + "</button>";
+      t += '<div class="cbody"><div><p class="ratehint">' + (v ? "Твоя оценка: " + v + " из 10. Повторное нажатие снимает её." : "Насколько хочется сюда, от 1 до 10") + '</p><div class="rate">' + r + "</div></div>" +
+        '<div class="orig">' + esc(it.orig) + '</div><p class="lead">' + esc(it.txt) + "</p>" +
         '<dl class="facts"><dt>Время</dt><dd>' + esc(it.time) + "</dd><dt>Цена</dt><dd>" + esc(it.price) + "</dd><dt>Когда</dt><dd>" + esc(it.hours) + "</dd></dl>" +
         (it.mine ? '<p class="note w">' + esc(it.mine) + "</p>" : "") +
-        '<div class="acts">' + (s === "drop" ? '<button type="button" class="btn" data-act="none">Вернуть</button>'
-          : '<button type="button" class="btn take" data-act="' + (s === "want" ? "none" : "want") + '" aria-pressed="' + (s === "want") + '">' + (s === "want" ? "Беру ✓" : "Беру") + '</button><button type="button" class="btn" data-act="drop">Убрать</button>') +
-        '<a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.orig.split(",")[0] + " Phú Quốc") + '">Google Карты</a></div></div>';
+        '<div class="acts"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.orig.split(",")[0] + " Phú Quốc") + '">Google Карты</a></div></div>';
     }
     li.innerHTML = t; wire(li, it, open); return li;
   }
   function wire(li, x, open) {
     li.querySelector(".chead").addEventListener("click", function () { pick(open ? null : x.id, false); });
-    Array.prototype.forEach.call(li.querySelectorAll("[data-act]"), function (b) {
-      b.addEventListener("click", function () { if (b.dataset.act === "none") delete st[x.id]; else st[x.id] = b.dataset.act; save(); render(); });
+    Array.prototype.forEach.call(li.querySelectorAll("[data-rate]"), function (b) {
+      b.addEventListener("click", function () { var n = +b.dataset.rate; if (st[x.id] === n) delete st[x.id]; else st[x.id] = n; save(); render(); });
     });
   }
   function chip(label, on, pressed) {
@@ -402,8 +408,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   function render() {
     document.getElementById("tab-h").setAttribute("aria-selected", String(tab === "h"));
     document.getElementById("tab-p").setAttribute("aria-selected", String(tab === "p"));
-    var want = count("want");
-    document.getElementById("sub").textContent = "Выбрано мест: " + want + " из 25";
+    var nr = rated();
+    document.getElementById("sub").textContent = "Оценено мест: " + nr + " из 25";
     toolsEl.textContent = ""; listEl.textContent = ""; introEl.textContent = "";
     if (tab === "h") {
       introEl.innerHTML = '<p class="rank">Забронирован Coast Pearl Waterfront, на карте он отмечен круглой фотографией. Цена за 8 ночей на двоих.</p>';
@@ -413,13 +419,15 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       HOTELS.filter(function (h) { return h.id !== BOOKED; }).forEach(function (h) { listEl.appendChild(hotelCard(h)); });
       document.getElementById("foot").textContent = "Прочитано в декабре 2026 года: все отзывы с текстом на Booking (214 штук по шести отелям), отзывы в Google Картах (без входа в аккаунт Google показывает по 5 на отель в каждой сортировке), страницы Agoda. Trip.com и Яндекс Путешествия показывают те же отзывы Booking. TripAdvisor не открылся.";
     } else {
-      [["all", "Все"], ["want", "Беру " + want], ["none", "Не решил " + count("none")], ["drop", "Убрано " + count("drop")]].forEach(function (f) {
+      [["all", "По порядку"], ["top", "По оценке"], ["none", "Без оценки " + (25 - nr)]].forEach(function (f) {
         toolsEl.appendChild(chip(f[1], function () { filt = f[0]; render(); }, filt === f[0]));
       });
-      var rows = ITEMS.filter(function (it) { var s = status(it); return filt === "all" ? s !== "drop" : s === filt; });
-      if (!rows.length) { var e = document.createElement("li"); e.className = "empty"; e.textContent = filt === "want" ? "Пока ничего не выбрано." : filt === "drop" ? "Убранных мест нет." : "Таких мест нет."; listEl.appendChild(e); }
+      var rows = ITEMS.slice();
+      if (filt === "none") rows = rows.filter(function (it) { return !score(it); });
+      if (filt === "top") rows.sort(function (a, b) { return score(b) - score(a) || a.n - b.n; });
+      if (!rows.length) { var e = document.createElement("li"); e.className = "empty"; e.textContent = "Все места оценены."; listEl.appendChild(e); }
       rows.forEach(function (it) { listEl.appendChild(placeCard(it)); });
-      document.getElementById("foot").textContent = "Цены и часы собраны из путеводителей в декабре 2026 года, источники местами расходятся. Жёлтая плашка означает сведения по памяти, без проверки поиском. Курс: около 26 000 донгов за доллар.";
+      document.getElementById("foot").textContent = "Цены и часы собраны из путеводителей в декабре 2026 года, источники местами расходятся. Цвет метки на карте: зелёная при оценке 7–10, жёлтая при 4–6, серая при 1–3, белая без оценки. Жёлтая плашка в карточке означает сведения по памяти, без проверки поиском. Курс: около 26 000 донгов за доллар.";
     }
     drawMarks();
   }
@@ -428,7 +436,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
     if (id) {
       tab = isHotel(id) ? "h" : "p";
       var x = byId(id);
-      if (!isHotel(id)) { var s = status(x); if (!(filt === "all" ? s !== "drop" : s === filt)) filt = s === "drop" ? "drop" : "all"; }
+      if (!isHotel(id) && filt === "none" && score(x)) filt = "all";
     }
     render();
     if (!id) return;
