@@ -291,7 +291,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   function km(a, b, c, d) { var R = 6371, p = Math.PI / 180, x = (d - b) * p * Math.cos((a + c) / 2 * p), y = (c - a) * p; return R * Math.sqrt(x * x + y * y); }
 
   var KEY = "phuquoc-picks", st = {};
-  try { st = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { st = {}; }
+  var START = { cable: "want", aquatopia: "want", sao: "want", safari: "want", grandworld: "want", vinwonders: "want" };
+  try { var raw = localStorage.getItem(KEY); st = raw ? (JSON.parse(raw) || {}) : START; } catch (e) { st = START; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
   function status(x) { var s = st[x.id]; return s === "want" || s === "drop" ? s : "none"; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
