@@ -364,7 +364,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   function score(x) { var v = st[x.id]; return typeof v === "number" && v >= 1 && v <= 10 ? v : 0; }
   function tone(v) { return !v ? "" : v >= 7 ? " hi" : v >= 4 ? " mid" : " lo"; }
   var TKEY = "phuquoc-trips", T = { trips: [], of: {} }, curTrip = null;
-  var COLORS = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#0090ff", "#8e4ec6", "#e93d82", "#12a594"];
+  var COLORS = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#0090ff", "#8e4ec6", "#e93d82", "#12a594", "#8b5a2b", "#7d868c"];
   try { var tr = JSON.parse(localStorage.getItem(TKEY) || "null"); if (tr && Array.isArray(tr.trips) && tr.of) T = tr; } catch (e) {}
   function saveT() { try { localStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) {} }
   var viewNo = false;
