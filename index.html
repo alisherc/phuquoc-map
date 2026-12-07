@@ -100,6 +100,7 @@ h3.p { color: var(--good); } h3.m { color: var(--bad); } h3.n { color: var(--mut
 .note.w { background: var(--ok-bg); color: var(--ok); }
 .acts { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
 .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 9px 16px; font-weight: 600; font-size: 14px; cursor: pointer; }
+.btn:disabled { opacity: .4; cursor: default; }
 .btn.take { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .btn.take[aria-pressed="true"] { background: var(--want); border-color: var(--want); color: var(--panel); }
 .acts a { color: var(--accent); font-size: 13.5px; font-weight: 500; text-decoration: none; }
@@ -501,9 +502,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       });
       var brk = document.createElement("div"); brk.style.cssText = "flex-basis:100%;height:0"; toolsEl.appendChild(brk);
       if (curTrip && !trip(curTrip)) curTrip = null;
-      T.trips.forEach(function (x) {
+      T.trips.forEach(function (x, ti) {
         var n = ITEMS.filter(function (it) { return T.of[it.id] === x.id; }).length;
-        var c = chip(x.name + " · " + n, function () { curTrip = curTrip === x.id ? null : x.id; render(); }, curTrip === x.id);
+        var c = chip((ti + 1) + ". " + x.name + " · " + n, function () { curTrip = curTrip === x.id ? null : x.id; render(); }, curTrip === x.id);
         c.className += " tchip"; var d = document.createElement("i"); d.style.background = okColor(x.color); c.insertBefore(d, c.firstChild);
         toolsEl.appendChild(c);
       });
@@ -521,10 +522,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
         ed.innerHTML = '<label class="ratehint" for="tname">Название трипа</label><input id="tname" type="text" maxlength="40" value="' + esc(ct.name) + '">' +
           '<div class="sw">' + COLORS.map(function (c) { return '<button type="button" data-col="' + c + '" style="background:' + c + '" aria-label="Цвет ' + c + '" aria-pressed="' + (ct.color === c) + '"></button>'; }).join("") + "</div>" +
           '<p class="ratehint" style="margin:0">Кнопка «+» справа от места добавляет его в этот трип, «✓» убирает. Места трипа стоят вверху списка.</p>' +
+          '<div><p class="ratehint">Порядок: ' + (T.trips.indexOf(ct) + 1) + " из " + T.trips.length + '</p><div class="acts"><button type="button" class="btn" id="tup"' + (T.trips.indexOf(ct) === 0 ? " disabled" : "") + '>← Раньше</button><button type="button" class="btn" id="tdown"' + (T.trips.indexOf(ct) === T.trips.length - 1 ? " disabled" : "") + '>Позже →</button></div></div>' +
           '<div class="acts"><button type="button" class="btn" id="tdone">Готово</button><button type="button" class="btn" id="tdel">Удалить трип</button></div>';
         introEl.appendChild(ed);
         ed.querySelector("#tname").addEventListener("change", function (e) { var v = e.target.value.trim(); if (v) { ct.name = v; saveT(); } render(); });
         Array.prototype.forEach.call(ed.querySelectorAll("[data-col]"), function (b) { b.addEventListener("click", function () { ct.color = b.dataset.col; saveT(); render(); }); });
+        function moveTrip(d) { var i = T.trips.indexOf(ct), j = i + d; if (j < 0 || j >= T.trips.length) return; T.trips.splice(i, 1); T.trips.splice(j, 0, ct); saveT(); render(); }
+        ed.querySelector("#tup").addEventListener("click", function () { moveTrip(-1); });
+        ed.querySelector("#tdown").addEventListener("click", function () { moveTrip(1); });
         ed.querySelector("#tdone").addEventListener("click", function () { curTrip = null; render(); });
         ed.querySelector("#tdel").addEventListener("click", function () {
           if (!confirm("Удалить трип «" + ct.name + "»? Места и оценки останутся.")) return;
