@@ -1,7 +1,7 @@
 {
  "app": "phuquoc-map",
  "version": 1,
- "saved": "2026-12-07T20:33:52.382Z",
+ "saved": "2026-12-07T20:46:58.997Z",
  "scores": {
   "cable": 8,
   "aquatopia": 7,
@@ -31,7 +31,7 @@
   "roaring": 7,
   "symphony": 7,
   "vuifest": 7,
-  "seawalker": 6,
+  "seawalker": 3,
   "cruise": 8,
   "watersport": 8,
   "ink360": 7,
@@ -154,5 +154,5 @@
   "nightsafari": 1,
   "kayak": 1
  },
- "hide": true
+ "hide": false
 }
