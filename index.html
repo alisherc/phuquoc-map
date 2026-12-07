@@ -8,7 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <style>
 :root {
   --bg: #f4f5f2; --panel: #ffffff; --ink: #17211f; --muted: #5f6b68; --line: #e1e4de; --soft: #eef0eb;
@@ -149,7 +148,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <script>
 (function () {
   var ZONES = { n: "Север", c: "Центр", s: "Юг" };
@@ -313,13 +311,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   }).addTo(map);
   L.polyline([[10.0285, 104.0090], [9.9590, 104.0157]], { color: "#0d6b62", weight: 2, dashArray: "6 6" }).addTo(map);
 
-  var placeLayer = L.markerClusterGroup({ maxClusterRadius: 30, showCoverageOnHover: false, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 15,
-    iconCreateFunction: function (c) { return L.divIcon({ html: '<div class="pcl">×' + c.getChildCount() + "</div>", className: "", iconSize: [34, 26], iconAnchor: [17, 13] }); } });
-  var hotelLayer = L.markerClusterGroup({ maxClusterRadius: 34, showCoverageOnHover: false, spiderfyOnMaxZoom: true, disableClusteringAtZoom: 16,
-    iconCreateFunction: function (c) {
-      var ks = c.getAllChildMarkers().map(function (m) { return m.options.hk; }).sort().join(" ");
-      return L.divIcon({ html: '<div class="hpin" style="transform:translate(-50%,-50%)">' + ks + "</div>", className: "", iconSize: [0, 0] });
-    } });
+  var placeLayer = L.layerGroup(), hotelLayer = L.layerGroup();
   map.addLayer(placeLayer); map.addLayer(hotelLayer);
   var marks = {};
 
