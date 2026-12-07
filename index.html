@@ -69,7 +69,7 @@ h1 { font-size: 20px; line-height: 1.2; font-weight: 700; margin: 0 0 2px; lette
 .sw button { width: 32px; height: 32px; border-radius: 50%; border: 0; cursor: pointer; padding: 0; }
 .sw button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--ink); }
 .sc { flex: 0 0 auto; min-width: 34px; height: 28px; padding: 0 8px; border-radius: 8px; display: grid; place-items: center; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums; }
-.sc.hi { background: var(--good-bg); color: var(--good); } .sc.mid { background: var(--ok-bg); color: var(--ok); } .sc.lo { background: var(--soft); color: var(--muted); }
+.sc { background: var(--soft); color: var(--ink); }
 .badge.h { border-radius: 8px; background: var(--hotel); border-color: var(--hotel); color: var(--hotel-ink); }
 .card.want .badge.h { background: var(--want); border-color: var(--want); color: var(--panel); }
 .cmain { flex: 1 1 auto; min-width: 0; }
@@ -114,9 +114,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
 
 /* маркеры */
 .pin { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid #17211f; color: #17211f; display: grid; place-items: center; font: 700 12px/1 var(--font); box-shadow: 0 1px 4px rgba(0,0,0,.3); font-variant-numeric: tabular-nums; }
-.pin.hi { background: #1a7f4b; border-color: #fff; color: #fff; }
-.pin.mid { background: #f0c35a; border-color: #17211f; color: #17211f; }
-.pin.lo { background: #e9ebe8; border-style: dashed; border-color: #8a9491; color: #8a9491; }
+.pin.tp { border-color: #fff; box-shadow: 0 1px 5px rgba(0,0,0,.45); }
+.pin.no { background: #e9ebe8; border-style: dashed; border-color: #8a9491; color: #8a9491; }
+.pin .pv { display: none; }
+.pin.rated:hover .pn { display: none; }
+.pin.rated:hover .pv { display: inline; }
 .pin.sel, .hpin.sel { outline: 3px solid #0d6b62; outline-offset: 2px; }
 .hpin { height: 30px; width: max-content; min-width: 30px; padding: 0 8px; border-radius: 9px; background: #1c2b3a; color: #fff; border: 2px solid #fff; display: flex; align-items: center; justify-content: center; gap: 5px; font: 700 13px/1 var(--font); box-shadow: 0 2px 6px rgba(0,0,0,.35); white-space: nowrap; }
 .hpin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9aa8a4; }
@@ -374,6 +376,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   function setNo(x, on) { if (!T.no) T.no = {}; if (on) { T.no[x.id] = 1; delete T.of[x.id]; } else delete T.no[x.id]; saveT(); }
   function trip(id) { return T.trips.filter(function (t) { return t.id === id; })[0] || null; }
   function tripOf(x) { return trip(T.of[x.id]); }
+  function ink(c) { c = okColor(c); var r = parseInt(c.substr(1, 2), 16), g = parseInt(c.substr(3, 2), 16), b = parseInt(c.substr(5, 2), 16); return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? "#17211f" : "#ffffff"; }
   function okColor(c) { return /^#[0-9a-f]{6}$/i.test(c) ? c : "#0090ff"; }
   function newTrip() {
     var used = T.trips.map(function (t) { return t.color; }), free = COLORS.filter(function (c) { return used.indexOf(c) < 0; });
@@ -405,7 +408,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       var v = score(it), tp = tripOf(it), no = isNo(it);
       if (no && !viewNo && sel !== it.id) return;
       var m = L.marker([it.lat, it.lon], { title: it.name + (v ? ", оценка " + v : "") + (tp ? ", " + tp.name : ""), keyboard: true, zIndexOffset: (trip(curTrip) && T.of[it.id] === curTrip) ? 3000 : (trip(curTrip) && sel !== it.id) ? -1000 : tp ? 500 : 0, opacity: (trip(curTrip) && T.of[it.id] !== curTrip && sel !== it.id) ? 0.22 : 1,
-        icon: L.divIcon({ html: '<div class="pin' + (no ? " lo" : tone(v)) + (sel === it.id ? " sel" : "") + '"' + (tp ? ' style="box-shadow:0 0 0 4px ' + okColor(tp.color) + ',0 0 0 5.5px #fff,0 2px 6px rgba(0,0,0,.4)"' : "") + ">" + it.n + "</div>", className: "", iconSize: [26, 26], iconAnchor: [13, 13] }) });
+        icon: L.divIcon({ html: '<div class="pin' + (no ? " no" : "") + (tp ? " tp" : "") + (v ? " rated" : "") + (sel === it.id ? " sel" : "") + '"' + (tp ? ' style="background:' + okColor(tp.color) + ";color:" + ink(tp.color) + '"' : "") + '><span class="pn">' + it.n + "</span>" + (v ? '<span class="pv">' + v + "</span>" : "") + "</div>", className: "", iconSize: [26, 26], iconAnchor: [13, 13] }) });
       m.on("click", function () { pick(it.id, true); });
       placeLayer.addLayer(m); marks[it.id] = m;
     });
@@ -457,7 +460,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
     var v = score(it), open = sel === it.id, tp = tripOf(it), ct = trip(curTrip);
     var li = document.createElement("li");
     li.className = "card" + (open ? " sel" : "") + (isNo(it) ? " drop" : ""); li.id = "card-" + it.id;
-    var t = '<div class="hrow"><button type="button" class="chead" aria-expanded="' + open + '"><span class="badge"' + (tp ? ' style="box-shadow:0 0 0 3px ' + okColor(tp.color) + '"' : "") + '>' + it.n + '</span><span class="cmain"><span class="cname">' + esc(it.name) + '</span><div class="cmeta">' + ZONES[it.z] + (WHEN[it.id] ? " · " + esc(WHEN[it.id]) : "") + " · " + esc(it.time) + "</div></span>" + (v ? '<span class="sc' + tone(v) + '" aria-label="Оценка ' + v + ' из 10">' + v + "</span>" : "") + "</button>" +
+    var t = '<div class="hrow"><button type="button" class="chead" aria-expanded="' + open + '"><span class="badge"' + (tp ? ' style="background:' + okColor(tp.color) + ";border-color:" + okColor(tp.color) + ";color:" + ink(tp.color) + '"' : "") + '>' + it.n + '</span><span class="cmain"><span class="cname">' + esc(it.name) + '</span><div class="cmeta">' + ZONES[it.z] + (WHEN[it.id] ? " · " + esc(WHEN[it.id]) : "") + " · " + esc(it.time) + "</div></span>" + (v ? '<span class="sc" aria-label="Оценка ' + v + ' из 10">' + v + "</span>" : "") + "</button>" +
       (ct ? '<button type="button" class="tgl' + (tp && tp.id === ct.id ? " in" : "") + '" data-tgl="1" style="--tc:' + okColor(ct.color) + '" aria-pressed="' + !!(tp && tp.id === ct.id) + '" aria-label="' + (tp && tp.id === ct.id ? "Убрать из трипа" : "Добавить в трип") + '">' + (tp && tp.id === ct.id ? "✓" : "+") + "</button>" : "") + "</div>";
     if (open) {
       var r = ""; for (var n = 1; n <= 10; n++) r += '<button type="button" data-rate="' + n + '" aria-pressed="' + (v === n) + '"' + (v && n < v ? ' class="on"' : "") + ' aria-label="Оценка ' + n + '">' + n + "</button>";
@@ -550,7 +553,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       if (ct) rows = rows.filter(function (it) { return T.of[it.id] === ct.id; }).concat(rows.filter(function (it) { return T.of[it.id] !== ct.id; }));
       if (!rows.length) { var e = document.createElement("li"); e.className = "empty"; e.textContent = T.hide ? "Все оставшиеся места уже в трипах." : "Таких мест нет."; listEl.appendChild(e); }
       rows.forEach(function (it) { listEl.appendChild(placeCard(it)); });
-      document.getElementById("foot").textContent = "Цены и часы собраны из путеводителей в декабре 2026 года, источники местами расходятся. Цвет метки на карте: зелёная при оценке 7–10, жёлтая при 4–6, серая при 1–3, белая без оценки. Цветное кольцо вокруг метки показывает трип. Жёлтая плашка в карточке означает сведения по памяти, без проверки поиском. Курс: около 26 000 донгов за доллар.";
+      document.getElementById("foot").textContent = "Цены и часы собраны из путеводителей в декабре 2026 года, источники местами расходятся. Цвет метки на карте показывает трип, белая метка ни в один трип не входит. При наведении на метку вместо номера видна твоя оценка. Жёлтая плашка в карточке означает сведения по памяти, без проверки поиском. Курс: около 26 000 донгов за доллар.";
     }
     drawMarks();
   }
