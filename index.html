@@ -599,7 +599,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       Object.keys(d.of || {}).forEach(function (k) { if (ids[k] && tid[d.of[k]]) nof[k] = d.of[k]; });
       Object.keys(d.no || {}).forEach(function (k) { if (ids[k] && d.no[k]) { nno[k] = 1; delete nof[k]; } });
       var n1 = Object.keys(ns).length, n2 = nt.length, n3 = Object.keys(nno).length;
-      if (!confirm("Загрузить сохранение" + (d.saved ? " от " + String(d.saved).slice(0, 16).replace("T", " ") : "") + "?\nВ нём оценок: " + n1 + ", трипов: " + n2 + ", в «Точно нет»: " + n3 + ".\nТекущие оценки и трипы на этом устройстве будут заменены.")) return;
+      if (!confirm("Загрузить сохранение" + (d.saved && !isNaN(new Date(d.saved)) ? " от " + new Date(d.saved).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "") + "?\nВ нём оценок: " + n1 + ", трипов: " + n2 + ", в «Точно нет»: " + n3 + ".\nТекущие оценки и трипы на этом устройстве будут заменены.")) return;
       st = ns; T = { trips: nt, of: nof, no: nno, hide: !!d.hide }; curTrip = null; viewNo = false; sel = null;
       save(); saveT(); render();
       ioMsg("Загружено: оценок " + n1 + ", трипов " + n2 + ", в «Точно нет» " + n3 + ".");
