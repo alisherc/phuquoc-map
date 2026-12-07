@@ -359,6 +359,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   var COLORS = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#0090ff", "#8e4ec6", "#e93d82", "#12a594"];
   try { var tr = JSON.parse(localStorage.getItem(TKEY) || "null"); if (tr && Array.isArray(tr.trips) && tr.of) T = tr; } catch (e) {}
   function saveT() { try { localStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) {} }
+  var viewNo = false;
+  function isNo(x) { return !!(T.no && T.no[x.id]); }
+  function setNo(x, on) { if (!T.no) T.no = {}; if (on) { T.no[x.id] = 1; delete T.of[x.id]; } else delete T.no[x.id]; saveT(); }
   function trip(id) { return T.trips.filter(function (t) { return t.id === id; })[0] || null; }
   function tripOf(x) { return trip(T.of[x.id]); }
   function okColor(c) { return /^#[0-9a-f]{6}$/i.test(c) ? c : "#0090ff"; }
@@ -389,9 +392,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   function drawMarks() {
     placeLayer.clearLayers(); hotelLayer.clearLayers(); marks = {};
     ITEMS.forEach(function (it) {
-      var v = score(it), tp = tripOf(it);
+      var v = score(it), tp = tripOf(it), no = isNo(it);
+      if (no && !viewNo && sel !== it.id) return;
       var m = L.marker([it.lat, it.lon], { title: it.name + (v ? ", оценка " + v : "") + (tp ? ", " + tp.name : ""), keyboard: true, zIndexOffset: tp ? 500 : 0,
-        icon: L.divIcon({ html: '<div class="pin' + tone(v) + (sel === it.id ? " sel" : "") + '"' + (tp ? ' style="box-shadow:0 0 0 4px ' + okColor(tp.color) + ',0 0 0 5.5px #fff,0 2px 6px rgba(0,0,0,.4)"' : "") + ">" + it.n + "</div>", className: "", iconSize: [26, 26], iconAnchor: [13, 13] }) });
+        icon: L.divIcon({ html: '<div class="pin' + (no ? " lo" : tone(v)) + (sel === it.id ? " sel" : "") + '"' + (tp ? ' style="box-shadow:0 0 0 4px ' + okColor(tp.color) + ',0 0 0 5.5px #fff,0 2px 6px rgba(0,0,0,.4)"' : "") + ">" + it.n + "</div>", className: "", iconSize: [26, 26], iconAnchor: [13, 13] }) });
       m.on("click", function () { pick(it.id, true); });
       placeLayer.addLayer(m); marks[it.id] = m;
     });
@@ -442,7 +446,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   function placeCard(it) {
     var v = score(it), open = sel === it.id, tp = tripOf(it), ct = trip(curTrip);
     var li = document.createElement("li");
-    li.className = "card" + (open ? " sel" : ""); li.id = "card-" + it.id;
+    li.className = "card" + (open ? " sel" : "") + (isNo(it) ? " drop" : ""); li.id = "card-" + it.id;
     var t = '<div class="hrow"><button type="button" class="chead" aria-expanded="' + open + '"><span class="badge"' + (tp ? ' style="box-shadow:0 0 0 3px ' + okColor(tp.color) + '"' : "") + '>' + it.n + '</span><span class="cmain"><span class="cname">' + esc(it.name) + '</span><div class="cmeta">' + ZONES[it.z] + " · " + esc(it.time) + "</div></span>" + (v ? '<span class="sc' + tone(v) + '" aria-label="Оценка ' + v + ' из 10">' + v + "</span>" : "") + "</button>" +
       (ct ? '<button type="button" class="tgl' + (tp && tp.id === ct.id ? " in" : "") + '" data-tgl="1" style="--tc:' + okColor(ct.color) + '" aria-pressed="' + !!(tp && tp.id === ct.id) + '" aria-label="' + (tp && tp.id === ct.id ? "Убрать из трипа" : "Добавить в трип") + '">' + (tp && tp.id === ct.id ? "✓" : "+") + "</button>" : "") + "</div>";
     if (open) {
@@ -452,7 +456,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
         '<div class="orig">' + esc(it.orig) + '</div><p class="lead">' + esc(it.txt) + "</p>" +
         '<dl class="facts"><dt>Время</dt><dd>' + esc(it.time) + "</dd><dt>Цена</dt><dd>" + esc(it.price) + "</dd><dt>Когда</dt><dd>" + esc(it.hours) + "</dd></dl>" +
         (it.mine ? '<p class="note w">' + esc(it.mine) + "</p>" : "") +
-        '<div class="acts"><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.orig.split(",")[0] + " Phú Quốc") + '">Google Карты</a><a target="_blank" rel="noopener" href="https://www.google.com/search?udm=2&q=' + encodeURIComponent(it.orig.split(",")[0] + " Phú Quốc") + '">Картинки в Google</a></div></div>';
+        '<div class="acts"><button type="button" class="btn" data-no="1">' + (isNo(it) ? "Вернуть из «Точно нет»" : "Точно нет") + '</button><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(it.orig.split(",")[0] + " Phú Quốc") + '">Google Карты</a><a target="_blank" rel="noopener" href="https://www.google.com/search?udm=2&q=' + encodeURIComponent(it.orig.split(",")[0] + " Phú Quốc") + '">Картинки в Google</a></div></div>';
     }
     li.innerHTML = t; wire(li, it, open); return li;
   }
@@ -461,6 +465,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
     Array.prototype.forEach.call(li.querySelectorAll("[data-trip]"), function (b) {
       b.addEventListener("click", function () { var id = b.dataset.trip; if (id === "new") { id = newTrip().id; delete T.of[x.id]; } setTrip(x, id); render(); });
     });
+    var nb = li.querySelector("[data-no]");
+    if (nb) nb.addEventListener("click", function () { var on = !isNo(x); setNo(x, on); if (on && !viewNo) sel = null; render(); });
     var tg = li.querySelector("[data-tgl]");
     if (tg) tg.addEventListener("click", function () { setTrip(x, curTrip); render(); });
     Array.prototype.forEach.call(li.querySelectorAll("[data-rate]"), function (b) {
@@ -497,7 +503,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       toolsEl.appendChild(chip("+ Трип", function () { curTrip = newTrip().id; render(); }, false));
       var inTrips = ITEMS.filter(function (it) { return tripOf(it); }).length;
       if (inTrips) toolsEl.appendChild(chip((T.hide ? "Показать места из трипов · " : "Скрыть места из трипов · ") + inTrips, function () { T.hide = !T.hide; saveT(); render(); }, !!T.hide));
+      var nNo = ITEMS.filter(isNo).length;
+      if (!nNo) viewNo = false;
+      if (nNo) toolsEl.appendChild(chip("Точно нет · " + nNo, function () { viewNo = !viewNo; if (viewNo) curTrip = null; sel = null; render(); }, viewNo));
+      if (viewNo) curTrip = null;
       var ct = trip(curTrip);
+      if (viewNo) { var np = document.createElement("p"); np.className = "rank"; np.textContent = "Папка «Точно нет». Эти места скрыты из общего списка и с карты. Вернуть место можно кнопкой в его карточке."; introEl.appendChild(np); }
       if (ct) {
         var ed = document.createElement("div"); ed.className = "ted"; ed.style.borderColor = okColor(ct.color);
         ed.innerHTML = '<label class="ratehint" for="tname">Название трипа</label><input id="tname" type="text" maxlength="40" value="' + esc(ct.name) + '">' +
@@ -518,9 +529,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
       var rows = ITEMS.slice();
       if (filt === "none") rows = rows.filter(function (it) { return !score(it); });
       if (filt === "top") rows.sort(function (a, b) { return score(b) - score(a) || a.n - b.n; });
-      if (T.hide) rows = rows.filter(function (it) { return !tripOf(it) || (ct && T.of[it.id] === ct.id) || it.id === sel; });
+      rows = rows.filter(function (it) { return viewNo ? isNo(it) : (!isNo(it) || it.id === sel); });
+      if (T.hide && !viewNo) rows = rows.filter(function (it) { return !tripOf(it) || (ct && T.of[it.id] === ct.id) || it.id === sel; });
       if (ct) rows = rows.filter(function (it) { return T.of[it.id] === ct.id; }).concat(rows.filter(function (it) { return T.of[it.id] !== ct.id; }));
-      if (!rows.length) { var e = document.createElement("li"); e.className = "empty"; e.textContent = T.hide ? "Все оставшиеся места уже в трипах." : "Все места оценены."; listEl.appendChild(e); }
+      if (!rows.length) { var e = document.createElement("li"); e.className = "empty"; e.textContent = T.hide ? "Все оставшиеся места уже в трипах." : "Таких мест нет."; listEl.appendChild(e); }
       rows.forEach(function (it) { listEl.appendChild(placeCard(it)); });
       document.getElementById("foot").textContent = "Цены и часы собраны из путеводителей в декабре 2026 года, источники местами расходятся. Цвет метки на карте: зелёная при оценке 7–10, жёлтая при 4–6, серая при 1–3, белая без оценки. Цветное кольцо вокруг метки показывает трип. Жёлтая плашка в карточке означает сведения по памяти, без проверки поиском. Курс: около 26 000 донгов за доллар.";
     }
