@@ -140,6 +140,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
 .hpin::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #9aa8a4; }
 .hpin.good::before { background: #4ad68a; } .hpin.ok::before { background: #f0c35a; } .hpin.bad::before { background: #ff7a70; }
 .hphoto { width: 30px; height: 30px; border-radius: 50%; background: #1a7f4b url("hotel.jpg") center/cover; border: 2px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.45); }
+.gpin { width: 22px; height: 22px; border-radius: 6px; background: #1c2024; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); display: grid; place-items: center; }
+.gpin svg { width: 14px; height: 14px; display: block; }
 .hphoto.sel { outline: 3px solid #0d6b62; outline-offset: 3px; }
 .pcl { height: 26px; width: 34px; border-radius: 13px; background: #eef0eb; border: 2px dashed #5f6b68; color: #3c4744; display: grid; place-items: center; font: 700 12px/1 var(--font); box-shadow: 0 1px 4px rgba(0,0,0,.3); white-space: nowrap; }
 .leaflet-container { font-family: var(--font); }
@@ -379,6 +381,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
   ];
 
   var BOOKED = "h-cpw";
+  var GYMS = [
+    { name: "GYM (тренажерный зал)", lat: 10.1165888, lon: 103.9822305, pid: "ChIJ9b89KQCTpzERgJSqhC6MS-I", info: "200 м от отеля · 50 000 донгов за посещение (по отзыву) · 09:00–22:00 · Google 4,5" },
+    { name: "phòng gym novotel", lat: 10.1293362, lon: 103.9805803, pid: "ChIJP0LvKHKSpzERJwyq9u7uFVM", info: "1,6 км от отеля · дневной пропуск Novotel около 200 000 донгов, цена не подтверждена · до 22:00 · Google 3,8" }
+  ];
   var REF = [["Аэропорт", 10.1698, 103.9931], ["Канатная дорога", 10.0285, 104.0090], ["Пляж Сао", 10.0525, 104.0352], ["Ночной рынок", 10.2163, 103.9597], ["VinWonders и сафари", 10.3384, 103.8547]];
   function km(a, b, c, d) { var R = 6371, p = Math.PI / 180, x = (d - b) * p * Math.cos((a + c) / 2 * p), y = (c - a) * p; return R * Math.sqrt(x * x + y * y); }
 
@@ -439,6 +445,12 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outlin
         icon: L.divIcon({ html: bk ? '<div class="hphoto' + (sel === h.id ? " sel" : "") + '" style="transform:translate(-50%,-50%)" role="img" aria-label="Наш отель"></div>' : '<div class="hpin ' + h.v + (sel === h.id ? " sel" : "") + '" style="transform:translate(-50%,-50%)">' + h.k + "</div>", className: "", iconSize: [0, 0] }) });
       m.bindPopup("<b>Наш отель</b><br>" + esc(h.name) + '<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(h.gq) + '">Google Карты</a>');
       hotelLayer.addLayer(m); marks[h.id] = m;
+    });
+    GYMS.forEach(function (g) {
+      var m = L.marker([g.lat, g.lon], { title: g.name, zIndexOffset: 1500, opacity: trip(curTrip) ? 0.22 : 1,
+        icon: L.divIcon({ html: '<div class="gpin" role="img" aria-label="Спортзал"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 9v6M7 6v12M17 6v12M21 9v6M7 12h10"/></svg></div>', className: "", iconSize: [22, 22], iconAnchor: [11, 11] }) });
+      m.bindPopup("<b>Спортзал</b><br>" + esc(g.name) + "<br>" + esc(g.info) + '<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(g.name) + "&query_place_id=" + g.pid + '">Google Карты</a>');
+      hotelLayer.addLayer(m);
     });
   }
 
